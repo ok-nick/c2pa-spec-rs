@@ -10,13 +10,12 @@
 //! git diff c2pa-spec/
 //! ```
 
-mod codegen;
-
 use std::collections::HashSet;
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
+use cddl_codegen_rust::{CodegenOptions, generate_rust_code_with_options};
 use clap::Parser;
 
 /// Specifications index on `spec.c2pa.org`. The page is an HTML
@@ -27,10 +26,9 @@ use clap::Parser;
 /// spec.
 const SPEC_INDEX_URL: &str = "https://spec.c2pa.org/specifications/";
 
-/// CDDL files that fail to parse with `cddl` 0.10.5 and are skipped
-/// when building the master schema. Drop a corrected copy into
-/// `c2pa-spec/schema-patches/` to un-exclude a file. See
-/// `c2pa-spec/CDDL_ISSUES.md`.
+/// CDDL files that fail to parse with `cddl-codegen-rust` and are
+/// skipped when building the master schema. Drop a corrected copy into
+/// `c2pa-spec/schema-patches/` to un-exclude a file.
 const EXCLUDED_CDDLS: &[&str] = &[
     "jsonld.cddl",
     // Self-reference: this is the master file the codegen writes.
@@ -367,12 +365,23 @@ fn parse_eq_rule_name(line: &str) -> Option<&str> {
     Some(before)
 }
 
+/// Options passed to `cddl-codegen-rust`.
+fn codegen_options() -> CodegenOptions {
+    let mut opts = CodegenOptions::default();
+    // C2PA is CBOR-first; `any` should round-trip arbitrary CBOR values.
+    opts.any_type = Some("ciborium::Value".to_string());
+    // Hand-written parser type in `c2pa-spec/src/jumbf_uri.rs`.
+    opts.substitutions.insert(
+        "jumbf-uri-type".to_string(),
+        "crate::jumbf_uri::JumbfUri".to_string(),
+    );
+    opts
+}
+
 /// Parse the master CDDL, run codegen, and write the output to
 /// `generated.rs` with the autogen header.
 fn emit_generated_rs(master_cddl: &str, dest: &Path) {
-    let cddl_ast = cddl::parser::cddl_from_str(master_cddl, true)
-        .unwrap_or_else(|e| panic!("parse master CDDL: {e}"));
-    let body = codegen::generate_all_types(&cddl_ast, master_cddl)
+    let body = generate_rust_code_with_options(master_cddl, &codegen_options())
         .unwrap_or_else(|e| panic!("codegen: {e}"));
 
     let mut out = String::new();
