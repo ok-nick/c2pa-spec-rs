@@ -15,11 +15,13 @@
 //! is whatever shows up below in the module type listing. It tracks the
 //! CDDL directly, so the set grows and shrinks with the upstream spec.
 //!
-//! Every generated type derives [`Clone`], [`Debug`],
+//! Every generated type implements [`Clone`], [`Debug`],
 //! [`serde::Serialize`], and [`serde::Deserialize`], so values
 //! round-trip through any serde-compatible format. CBOR via
-//! [`ciborium`] is the wire format. CDDL comments on rules and fields
-//! carry over as Rust doc comments on the items they describe.
+//! [`ciborium`] is the wire format: byte strings encode as CBOR byte
+//! strings, and `tdate` / `uri` fields carry their CBOR tags (0 / 32).
+//! CDDL comments on rules and fields carry over as Rust doc comments on
+//! the items they describe.
 //!
 //! Alongside the generated types:
 //!
