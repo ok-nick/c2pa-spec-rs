@@ -1,0 +1,7 @@
+; The data structure used to store the cryptographic hash of an
+; Enhanced RTMP (E-RTMP) segment's media payload.
+rtmp-hash-map = {
+  ; hash algorithm identifier, taken from the C2PA hash algorithm identifier list
+  "alg": tstr .size (1..max-tstr-length),
+  "hash": bstr, ; byte string of the hash value
+}

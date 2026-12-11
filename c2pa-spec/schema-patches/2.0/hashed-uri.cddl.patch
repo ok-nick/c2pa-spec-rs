@@ -1,0 +1,8 @@
+--- a/hashed-uri.cddl
++++ b/hashed-uri.cddl
+@@ -6,4 +6,4 @@
+ }
+ 
+ ; with CBOR Head (#) and tail ($) are introduced in regexp, so not needed explicitly
+-url-regexp-type  /= tstr .regexp "self#jumbf=[\\w\\d][\\w\\d\\.\/:-]+[\\w\\d]"
++url-regexp-type  /= tstr .regexp "self#jumbf=[\\w\\d\\/][\\w\\d\\.\\/:-]+[\\w\\d]"

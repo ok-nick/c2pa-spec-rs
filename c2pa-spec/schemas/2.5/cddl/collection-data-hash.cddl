@@ -1,0 +1,14 @@
+; An array of URIs and their associated hashes
+$collection-data-hash-map /= {
+  "uris": [1* $uri-hashed-data-map],
+
+  ; A string identifying the cryptographic hash algorithm used to compute the
+  ; hash on each entry of the `uris` array, taken from the C2PA hash algorithm
+  ; identifier list.
+  "alg": tstr .size (1..max-tstr-length),
+  ? "zip_central_directory_hash" : bstr,
+}
+
+; URN-based record identifiers for container formats whose members are named by
+; URN rather than by path (e.g., WARC-Record-ID in WARC files), per RFC 8141.
+relative-url-type  /= tstr .regexp "urn:[a-zA-Z0-9][a-zA-Z0-9-]{0,30}[a-zA-Z0-9]:[a-zA-Z0-9()+,\\-./:=@;$_!*'&~%#]+"

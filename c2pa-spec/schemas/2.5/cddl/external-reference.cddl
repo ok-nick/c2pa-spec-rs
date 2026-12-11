@@ -1,0 +1,29 @@
+; Assertion that references assertion data stored externally by URI (no hash)
+external-reference-map = {
+  ; specifies the location and type of the remote data
+  "location": unhashed-ext-uri-map,
+
+  ; label for the referenced assertion, if relevant (e.g., c2pa.metadata)
+  ? "label": tstr,
+
+  ; human-readable description of the referenced data
+  ? "description": tstr .size (1..max-tstr-length),
+
+  ; additional information about the assertion
+  ? "metadata": $assertion-metadata-map,
+}
+
+; Assertion that references externally-stored data by hashed URI
+hashed-external-reference-map = {
+  ; specifies the location, type and hash of the remote data
+  "location": $hashed-ext-uri-map,
+
+  ; label for the referenced assertion, if relevant (e.g., c2pa.metadata)
+  ? "label": tstr,
+
+  ; human-readable description of the referenced data
+  ? "description": tstr .size (1..max-tstr-length),
+
+  ; additional information about the assertion
+  ? "metadata": $assertion-metadata-map,
+}

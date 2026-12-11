@@ -1,0 +1,20 @@
+; assertion used to carry live media segment information
+; this assertion shares `sequenceNumber` semantics with
+; `verifiable-segment-info-map`
+
+livevideo-segment-map = {
+    ; monotonically increasing sequence number for each segment
+    "sequenceNumber" => uint,
+    "streamId" => tstr, ; A unique "streamId" identifying the live media stream
+
+    ; method used to ensure continuity between segments
+    "continuityMethod" => tstr,
+    * tstr => any ; additional fields as needed
+}
+
+
+; when continuityMethod == c2pa.manifestId, additional fields include:
+livevideo-segment-map-manifestId = {
+    ; <<manifest-identifier>> of the previous segment's C2PA Manifest
+    "previousManifestId" => tstr,
+}

@@ -1,0 +1,20 @@
+; The asset type assertion provides a way to describe the type or format of an
+; asset, specifically additional context on how to parse or otherwise process
+; it. It can also be used to describe externally referenced or related assets
+; such as AI/ML models.
+
+asset-type-map = {
+  "type": $asset-type-choice, ; one of the listed choices or a custom value
+
+  ; The version of the asset type, if applicable. This is a SemVer formatted
+  ; string.
+  ? "version": semver-string
+}
+
+asset-types = {
+  ? "dc:format": format-string, ; IANA media type of the asset
+  ? "types": [* asset-type-map], ; a collection of types related to the asset
+
+  ; additional information about the assertion
+  ? "metadata": $assertion-metadata-map
+}

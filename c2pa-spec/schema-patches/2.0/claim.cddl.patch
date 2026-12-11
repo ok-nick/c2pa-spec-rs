@@ -1,0 +1,11 @@
+--- a/claim.cddl
++++ b/claim.cddl
+@@ -27,7 +27,7 @@
+   ? "metadata": $assertion-metadata-map, ; additional information about the assertion
+ }
+ 
+-jumbf-uri-type = tstr .regexp "self#jumbf=[\\w\\d][\\w\\d\\.\/:-]+[\\w\\d]"
++jumbf-uri-type = tstr .regexp "self#jumbf=[\\w\\d\\/][\\w\\d\\.\\/:-]+[\\w\\d]"
+ 
+ generator-info-map = {
+   "name": tstr .size (1..max-tstr-length), ; A human readable string naming the claim generator	  

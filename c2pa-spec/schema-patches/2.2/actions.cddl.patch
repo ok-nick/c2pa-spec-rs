@@ -1,0 +1,17 @@
+--- a/actions.cddl
++++ b/actions.cddl
+@@ -85,12 +85,12 @@
+   ? "allActionsIncluded": bool              ; If present & true, indicates that no actions took place that were not included in the actions list.
+ }
+ 
+-action-common-map-v2 = {
++action-common-map-v2 = (
+   ? "softwareAgent": $generator-info-map, ; Description of the software/hardware that did the action
+   ? "softwareAgentIndex": int, ; 0-based index into the softwareAgents array in the actions-map-2
+   ? "description": tstr .size (1..max-tstr-length), ; Additional description of the action, important for custom actions
+   ? "digitalSourceType": tstr .size (1..max-tstr-length), ; One of the defined source types at https://cv.iptc.org/newscodes/digitalsourcetype/ or in this specification
+-}
++)
+ 
+ ; NOTE: an earlier version of this specification also included an "actors" field, however this was removed in version 2.0.
+ action-item-map-v2 = {

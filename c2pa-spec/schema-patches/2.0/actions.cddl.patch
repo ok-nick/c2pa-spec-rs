@@ -1,0 +1,17 @@
+--- a/actions.cddl
++++ b/actions.cddl
+@@ -78,12 +78,12 @@
+   ? "metadata": $assertion-metadata-map,    ; additional information about the assertion
+ }
+ 
+-action-common-map-v2 = {
++action-common-map-v2 = (
+   "action": $action-choice,
+   ? "softwareAgent": $generator-info-map, ; Description of the software/hardware that did the action
+   ? "description": tstr .size (1..max-tstr-length), ; Additional description of the action, important for custom actions
+   ? "digitalSourceType": tstr .size (1..max-tstr-length), ; One of the defined source types at https://cv.iptc.org/newscodes/digitalsourcetype/ or in this specification
+-}
++)
+ 
+ action-items-map-v2 = {
+   action-common-map-v2, ; start with the common set of items

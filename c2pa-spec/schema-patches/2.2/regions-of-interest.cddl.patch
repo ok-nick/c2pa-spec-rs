@@ -1,0 +1,21 @@
+--- a/regions-of-interest.cddl
++++ b/regions-of-interest.cddl
+@@ -51,14 +51,14 @@
+ 
+ npt-time-map = {
+ 	? "type": 	"npt"; if not present, assume "npt" time map
+-	? "start": 	tstr .regexp "^(?:(?:([01]?\d|2[0-3]):)?([0-5]?\d):)?([0-5]?\d)(\.(\d{1,9}))?$", 	; start time (or beginning of asset if not present). 
+-	? "end": 	tstr .regexp "^(?:(?:([01]?\d|2[0-3]):)?([0-5]?\d):)?([0-5]?\d)(\.(\d{1,9}))?$", 	; end time (or end of asset if not present).
++	? "start": 	tstr .regexp "^(?:(?:([01]?\\d|2[0-3]):)?([0-5]?\\d):)?([0-5]?\\d)(\\.(\\d{1,9}))?$", 	; start time (or beginning of asset if not present). 
++	? "end": 	tstr .regexp "^(?:(?:([01]?\\d|2[0-3]):)?([0-5]?\\d):)?([0-5]?\\d)(\\.(\\d{1,9}))?$", 	; end time (or end of asset if not present).
+ }
+ 
+ wall-clock-time-map = {
+ 	"type": 	"wallClock"; required to be present for "wall-clock" time map
+-	? "start": 	tstr .regexp "^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(([+-]\d{2}:\d{2})|Z)$", 	; start time (or beginning of asset if not present). 
+-	? "end": 	tstr .regexp "^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(([+-]\d{2}:\d{2})|Z)$", 	; end time (or end of asset/live edge if not present).
++	? "start": 	tstr .regexp "^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(\\.\\d+)?(([+-]\\d{2}:\\d{2})|Z)$", 	; start time (or beginning of asset if not present). 
++	? "end": 	tstr .regexp "^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(\\.\\d+)?(([+-]\\d{2}:\\d{2})|Z)$", 	; end time (or end of asset/live edge if not present).
+ }
+ 
+ ; this can be used for either frames of a video or pages of a document

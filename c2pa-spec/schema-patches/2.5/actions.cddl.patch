@@ -1,0 +1,20 @@
+--- a/actions.cddl
++++ b/actions.cddl
+@@ -36,7 +36,7 @@
+   "allActionsIncluded": bool
+ }
+ 
+-action-common-map-v2 = {
++action-common-map-v2 = (
+   ; Description of the software/hardware that did the action
+   ? "softwareAgent": generator-info-map,
+ 
+@@ -49,7 +49,7 @@
+   ; One of the defined source types at
+   ; https://cv.iptc.org/newscodes/digitalsourcetype/ or in this specification
+   ? "digitalSourceType": tstr .size (1..max-tstr-length),
+-}
++)
+ 
+ ; NOTE: an earlier version of this specification also included an "actors"
+ ; field, however this was removed in version 2.0.

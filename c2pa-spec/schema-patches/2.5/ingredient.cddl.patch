@@ -1,0 +1,11 @@
+--- a/ingredient.cddl
++++ b/ingredient.cddl
+@@ -118,7 +118,7 @@
+   ? "metadata": $assertion-metadata-map
+ }
+ 
+-format-string = tstr .regexp "^\\w+\/[-+.\\w]+$"
++format-string = tstr .regexp "^\\w+\\/[-+.\\w]+$"
+ 
+ ; Choices that describe the reason for how the ingredient is related to the
+ ; asset

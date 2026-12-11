@@ -1,0 +1,10 @@
+--- a/collection-data-hash.cddl
++++ b/collection-data-hash.cddl
+@@ -3,7 +3,6 @@
+   "uris": [1* uri-hashed-data-map],
+   "alg": tstr .size (1..max-tstr-length), ; A string identifying the cryptographic hash algorithm used to compute the hash on each entry of the `uris` array, taken from the C2PA hash algorithm identifier list. 
+ 	? "zip_central_directory_hash" : bstr,
+-	}
+ }
+ 
+ ; The data structure used to store a reference to a URI and its hash. 

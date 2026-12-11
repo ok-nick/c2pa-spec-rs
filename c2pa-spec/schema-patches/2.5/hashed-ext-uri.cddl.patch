@@ -1,0 +1,8 @@
+--- a/hashed-ext-uri.cddl
++++ b/hashed-ext-uri.cddl
+@@ -18,4 +18,4 @@
+ 
+ ; with CBOR Head (#) and tail ($) are introduced in regexp, so not needed
+ ; explicitly
+-ext-url-type  /= tstr .regexp "https?:\/\/[-a-zA-Z0-9@:%._\\+~#=]{2,256}\\.[a-z]{2,6}\\b[-a-zA-Z0-9@:%_\\+.~#?&//=]*"
++ext-url-type  /= tstr .regexp "https?:\\/\\/[-a-zA-Z0-9@:%._\\+~#=]{2,256}\\.[a-z]{2,6}\\b[-a-zA-Z0-9@:%_\\+.~#?&//=]*"

@@ -1,0 +1,15 @@
+--- a/ai-disclosure.cddl
++++ b/ai-disclosure.cddl
+@@ -9,11 +9,10 @@
+ }
+ 
+ $model-type-choice /= tstr
+-$assertion-metadata-map /= { * tstr => any }
+ 
+ ; Values from the arXiv taxonomy, e.g., ["cs.AI", "physics.optics"]
+ $scientific-domain-string /= tstr .regexp "^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$"
+-$scientific-domain-list /= 1* $scientific-domain-string
++$scientific-domain-list /= [1* $scientific-domain-string]
+ 
+ ; Content Profile Definition
+ content-profile-map = {

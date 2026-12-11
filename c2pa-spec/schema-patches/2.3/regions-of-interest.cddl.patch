@@ -1,0 +1,22 @@
+--- a/regions-of-interest.cddl
++++ b/regions-of-interest.cddl
+@@ -51,15 +51,15 @@
+ 
+ npt-time-map = {
+     ? "type":     "npt"; if not present, assume "npt" time map
+-    ? "start":     tstr .regexp "^(?:\d+(?:\.\d*)?|[\d]+\:[0-5]?\d\:[0-5]?\d(?:\.\d*)?)$",     ; start time (or beginning of asset if not present). Inclusive.
+-    ? "end":     tstr .regexp "^(?:\d+(?:\.\d*)?|[\d]+\:[0-5]?\d\:[0-5]?\d(?:\.\d*)?)$",     ; end time (or end of asset if not present). Exclusive by default, see endInclusivity for override behaviour.
++    ? "start":     tstr .regexp "^(?:\\d+(?:\\.\\d*)?|[\\d]+\\:[0-5]?\\d\\:[0-5]?\\d(?:\\.\\d*)?)$",     ; start time (or beginning of asset if not present). Inclusive.
++    ? "end":     tstr .regexp "^(?:\\d+(?:\\.\\d*)?|[\\d]+\\:[0-5]?\\d\\:[0-5]?\\d(?:\\.\\d*)?)$",     ; end time (or end of asset if not present). Exclusive by default, see endInclusivity for override behaviour.
+     ? "endInclusivity":  "inclusive" / "exclusive" ; if present and set to "inclusive", the end time is inclusive of that moment in time, otherwise it is exclusive (default).
+   }
+ 
+ wall-clock-time-map = {
+     "type":     "wallClock"; required to be present for "Wall Clock Time"
+-    ? "start":     tstr .regexp "^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(([+-]\d{2}:\d{2})|Z)$",     ; start time (or beginning of asset if not present). Inclusive.
+-    ? "end":     tstr .regexp "^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(([+-]\d{2}:\d{2})|Z)$",     ; end time (or end of asset/live edge if not present). Exclusive by default, see endInclusivity for override behaviour.
++    ? "start":     tstr .regexp "^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(\\.\\d+)?(([+-]\\d{2}:\\d{2})|Z)$",     ; start time (or beginning of asset if not present). Inclusive.
++    ? "end":     tstr .regexp "^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(\\.\\d+)?(([+-]\\d{2}:\\d{2})|Z)$",     ; end time (or end of asset/live edge if not present). Exclusive by default, see endInclusivity for override behaviour.
+     ? "endInclusivity":  "inclusive" / "exclusive" ; if present and set to "inclusive", the end time is inclusive of that moment in time, otherwise it is exclusive (default).
+ }
+ 

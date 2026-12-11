@@ -1,0 +1,20 @@
+rtmp-media-type = "audio" / "video"
+
+; The `verifiable-segment-info` structure when carried over Enhanced RTMP
+; (E-RTMP). The payload is the CBOR serialized `rtmp-segment-info-map`.
+rtmp-verifiable-segment-info = COSE_Sign1_Tagged
+
+; Payload map for `rtmp-verifiable-segment-info` when carried over Enhanced
+; RTMP (E-RTMP), where segments are not packaged as BMFF/CMAF fragments.
+rtmp-segment-info-map = {
+  "mediaType": rtmp-media-type,
+  ? "trackId": uint .le 255, ; E-RTMP trackId of the track; absent is equivalent to 0
+
+  ; sequence number, increasing monotonically by 1 per segment of this mediaType/trackId
+  "sequenceNumber": uint,
+  "segmentHash": rtmp-hash-map, ; hash of the segment's media payload bytes
+  "manifestId": tstr, ; identifier of the active manifest (see <<manifest-identifier>>)
+
+  ; optional hashed-ext-uri-map to where manifest can be retrieved
+  ? "manifestUri": $hashed-ext-uri-map
+}

@@ -1,0 +1,11 @@
+--- a/ingredient.cddl
++++ b/ingredient.cddl
+@@ -49,7 +49,7 @@
+   ? "metadata": $assertion-metadata-map ; additional information about the assertion
+ }
+ 
+-format-string = tstr .regexp "^\\w+\/[-+.\\w]+$"
++format-string = tstr .regexp "^\\w+\\/[-+.\\w]+$"
+ 
+ ; Choices that describe the reason for how the ingredient is related to the asset
+ $relation-choice /= "parentOf"

@@ -1,0 +1,23 @@
+endorsement-target-map = {
+  ; A DER-encoded SubjectPublicKeyInfo containing the public key
+  "endorseeCredential" : public-credential,
+
+  ; The date-time that this endorsement valid from, before this time it is not
+  ; valid
+  "notValidBefore": tdate,
+
+  ; The date-time that this endorsement expires and is no longer valid
+  "notValidAfter": tdate
+
+  ; additional information about the assertion
+  ? "metadata": $assertion-metadata-map,
+}
+
+public-credential = {
+  ; an extensible field allowing the specification of the credential payload
+  $credential-type: any
+}
+
+; credentials with this type are a DER-encoded ASN.1 SubjectPublicKeyInfo
+; structure, as a bstr (specification text for usage)
+$credential-type /= 1
