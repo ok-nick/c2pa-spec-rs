@@ -4,6 +4,28 @@
 #[doc(hidden)]
 #[allow(non_snake_case, unused_imports)]
 pub mod __cddl_tag_helpers {
+
+    pub struct Tagged<const TAG: u64, A>(std::marker::PhantomData<A>);
+    impl<T: ?Sized, const TAG: u64, A: serde_with::SerializeAs<T>> serde_with::SerializeAs<T> for Tagged<TAG, A> {
+        fn serialize_as<S: serde::Serializer>(v: &T, s: S) -> Result<S::Ok, S::Error> {
+            let wrapped = serde_with::ser::SerializeAsWrap::<T, A>::new(v);
+            if s.is_human_readable() {
+                serde::Serialize::serialize(&wrapped, s)
+            } else {
+                serde::Serialize::serialize(&ciborium::tag::Required::<_, TAG>(wrapped), s)
+            }
+        }
+    }
+    impl<'de, T, const TAG: u64, A: serde_with::DeserializeAs<'de, T>> serde_with::DeserializeAs<'de, T> for Tagged<TAG, A> {
+        fn deserialize_as<D: serde::Deserializer<'de>>(d: D) -> Result<T, D::Error> {
+            use serde::Deserialize;
+            if d.is_human_readable() {
+                Ok(serde_with::de::DeserializeAsWrap::<T, A>::deserialize(d)?.into_inner())
+            } else {
+                Ok(ciborium::tag::Accepted::<serde_with::de::DeserializeAsWrap<T, A>, TAG>::deserialize(d)?.0.into_inner())
+            }
+        }
+    }
     /// serde helper for CDDL `tdate` (CBOR tag 0).
     pub mod tdate {
         use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -107,104 +129,273 @@ pub struct ActionsMap {
     pub metadata: Option<AssertionMetadataMap>,
 }
 
-#[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
-#[serde(untagged)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum ActionChoice {
-    #[serde(rename = "c2pa.addedText")]
     C2paAddedText,
-    #[serde(rename = "c2pa.adjustedColor")]
     C2paAdjustedColor,
-    #[serde(rename = "c2pa.changedSpeed")]
     C2paChangedSpeed,
-    #[serde(rename = "c2pa.color_adjustments")]
     C2paColorAdjustments,
-    #[serde(rename = "c2pa.converted")]
     C2paConverted,
-    #[serde(rename = "c2pa.copied")]
     C2paCopied,
-    #[serde(rename = "c2pa.created")]
     C2paCreated,
-    #[serde(rename = "c2pa.cropped")]
     C2paCropped,
-    #[serde(rename = "c2pa.deleted")]
     C2paDeleted,
-    #[serde(rename = "c2pa.drawing")]
     C2paDrawing,
-    #[serde(rename = "c2pa.dubbed")]
     C2paDubbed,
-    #[serde(rename = "c2pa.edited")]
     C2paEdited,
-    #[serde(rename = "c2pa.edited.metadata")]
     C2paEditedMetadata,
-    #[serde(rename = "c2pa.filtered")]
     C2paFiltered,
-    #[serde(rename = "c2pa.formatted")]
     C2paFormatted,
-    #[serde(rename = "c2pa.managed")]
     C2paManaged,
-    #[serde(rename = "c2pa.opened")]
     C2paOpened,
-    #[serde(rename = "c2pa.orientation")]
     C2paOrientation,
-    #[serde(rename = "c2pa.produced")]
     C2paProduced,
-    #[serde(rename = "c2pa.placed")]
     C2paPlaced,
-    #[serde(rename = "c2pa.printed")]
     C2paPrinted,
-    #[serde(rename = "c2pa.published")]
     C2paPublished,
-    #[serde(rename = "c2pa.redacted")]
     C2paRedacted,
-    #[serde(rename = "c2pa.removed")]
     C2paRemoved,
-    #[serde(rename = "c2pa.repackaged")]
     C2paRepackaged,
-    #[serde(rename = "c2pa.resized")]
     C2paResized,
-    #[serde(rename = "c2pa.resized.proportional")]
     C2paResizedProportional,
-    #[serde(rename = "c2pa.saved")]
     C2paSaved,
-    #[serde(rename = "c2pa.transcoded")]
     C2paTranscoded,
-    #[serde(rename = "c2pa.translated")]
     C2paTranslated,
-    #[serde(rename = "c2pa.trimmed")]
     C2paTrimmed,
-    #[serde(rename = "c2pa.unknown")]
     C2paUnknown,
-    #[serde(rename = "c2pa.version_updated")]
     C2paVersionUpdated,
-    #[serde(rename = "c2pa.watermarked")]
     C2paWatermarked,
-    #[serde(rename = "c2pa.watermarked.bound")]
     C2paWatermarkedBound,
-    #[serde(rename = "c2pa.watermarked.unbound")]
     C2paWatermarkedUnbound,
-    #[serde(rename = "font.edited")]
     FontEdited,
-    #[serde(rename = "font.subset")]
     FontSubset,
-    #[serde(rename = "font.createdFromVariableFont")]
     FontCreatedFromVariableFont,
-    #[serde(rename = "font.charactersAdded")]
     FontCharactersAdded,
-    #[serde(rename = "font.charactersDeleted")]
     FontCharactersDeleted,
-    #[serde(rename = "font.charactersModified")]
     FontCharactersModified,
-    #[serde(rename = "font.hinted")]
     FontHinted,
-    #[serde(rename = "font.openTypeFeatureAdded")]
     FontOpenTypeFeatureAdded,
-    #[serde(rename = "font.openTypeFeatureModified")]
     FontOpenTypeFeatureModified,
-    #[serde(rename = "font.openTypeFeatureRemoved")]
     FontOpenTypeFeatureRemoved,
-    #[serde(rename = "font.merged")]
     FontMerged,
     Tstr(String),
+}
+impl serde::Serialize for ActionChoice {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::C2paAddedText => s.serialize_str("c2pa.addedText"),
+            Self::C2paAdjustedColor => s.serialize_str("c2pa.adjustedColor"),
+            Self::C2paChangedSpeed => s.serialize_str("c2pa.changedSpeed"),
+            Self::C2paColorAdjustments => s.serialize_str("c2pa.color_adjustments"),
+            Self::C2paConverted => s.serialize_str("c2pa.converted"),
+            Self::C2paCopied => s.serialize_str("c2pa.copied"),
+            Self::C2paCreated => s.serialize_str("c2pa.created"),
+            Self::C2paCropped => s.serialize_str("c2pa.cropped"),
+            Self::C2paDeleted => s.serialize_str("c2pa.deleted"),
+            Self::C2paDrawing => s.serialize_str("c2pa.drawing"),
+            Self::C2paDubbed => s.serialize_str("c2pa.dubbed"),
+            Self::C2paEdited => s.serialize_str("c2pa.edited"),
+            Self::C2paEditedMetadata => s.serialize_str("c2pa.edited.metadata"),
+            Self::C2paFiltered => s.serialize_str("c2pa.filtered"),
+            Self::C2paFormatted => s.serialize_str("c2pa.formatted"),
+            Self::C2paManaged => s.serialize_str("c2pa.managed"),
+            Self::C2paOpened => s.serialize_str("c2pa.opened"),
+            Self::C2paOrientation => s.serialize_str("c2pa.orientation"),
+            Self::C2paProduced => s.serialize_str("c2pa.produced"),
+            Self::C2paPlaced => s.serialize_str("c2pa.placed"),
+            Self::C2paPrinted => s.serialize_str("c2pa.printed"),
+            Self::C2paPublished => s.serialize_str("c2pa.published"),
+            Self::C2paRedacted => s.serialize_str("c2pa.redacted"),
+            Self::C2paRemoved => s.serialize_str("c2pa.removed"),
+            Self::C2paRepackaged => s.serialize_str("c2pa.repackaged"),
+            Self::C2paResized => s.serialize_str("c2pa.resized"),
+            Self::C2paResizedProportional => s.serialize_str("c2pa.resized.proportional"),
+            Self::C2paSaved => s.serialize_str("c2pa.saved"),
+            Self::C2paTranscoded => s.serialize_str("c2pa.transcoded"),
+            Self::C2paTranslated => s.serialize_str("c2pa.translated"),
+            Self::C2paTrimmed => s.serialize_str("c2pa.trimmed"),
+            Self::C2paUnknown => s.serialize_str("c2pa.unknown"),
+            Self::C2paVersionUpdated => s.serialize_str("c2pa.version_updated"),
+            Self::C2paWatermarked => s.serialize_str("c2pa.watermarked"),
+            Self::C2paWatermarkedBound => s.serialize_str("c2pa.watermarked.bound"),
+            Self::C2paWatermarkedUnbound => s.serialize_str("c2pa.watermarked.unbound"),
+            Self::FontEdited => s.serialize_str("font.edited"),
+            Self::FontSubset => s.serialize_str("font.subset"),
+            Self::FontCreatedFromVariableFont => s.serialize_str("font.createdFromVariableFont"),
+            Self::FontCharactersAdded => s.serialize_str("font.charactersAdded"),
+            Self::FontCharactersDeleted => s.serialize_str("font.charactersDeleted"),
+            Self::FontCharactersModified => s.serialize_str("font.charactersModified"),
+            Self::FontHinted => s.serialize_str("font.hinted"),
+            Self::FontOpenTypeFeatureAdded => s.serialize_str("font.openTypeFeatureAdded"),
+            Self::FontOpenTypeFeatureModified => s.serialize_str("font.openTypeFeatureModified"),
+            Self::FontOpenTypeFeatureRemoved => s.serialize_str("font.openTypeFeatureRemoved"),
+            Self::FontMerged => s.serialize_str("font.merged"),
+            Self::Tstr(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for ActionChoice {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        enum __CddlLiterals {
+            C2paAddedText,
+            C2paAdjustedColor,
+            C2paChangedSpeed,
+            C2paColorAdjustments,
+            C2paConverted,
+            C2paCopied,
+            C2paCreated,
+            C2paCropped,
+            C2paDeleted,
+            C2paDrawing,
+            C2paDubbed,
+            C2paEdited,
+            C2paEditedMetadata,
+            C2paFiltered,
+            C2paFormatted,
+            C2paManaged,
+            C2paOpened,
+            C2paOrientation,
+            C2paProduced,
+            C2paPlaced,
+            C2paPrinted,
+            C2paPublished,
+            C2paRedacted,
+            C2paRemoved,
+            C2paRepackaged,
+            C2paResized,
+            C2paResizedProportional,
+            C2paSaved,
+            C2paTranscoded,
+            C2paTranslated,
+            C2paTrimmed,
+            C2paUnknown,
+            C2paVersionUpdated,
+            C2paWatermarked,
+            C2paWatermarkedBound,
+            C2paWatermarkedUnbound,
+            FontEdited,
+            FontSubset,
+            FontCreatedFromVariableFont,
+            FontCharactersAdded,
+            FontCharactersDeleted,
+            FontCharactersModified,
+            FontHinted,
+            FontOpenTypeFeatureAdded,
+            FontOpenTypeFeatureModified,
+            FontOpenTypeFeatureRemoved,
+            FontMerged,
+        }
+        impl<'de> serde::Deserialize<'de> for __CddlLiterals {
+            fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                Ok(match <String as serde::Deserialize>::deserialize(d)?.as_str() {
+                    "c2pa.addedText" => Self::C2paAddedText,
+                    "c2pa.adjustedColor" => Self::C2paAdjustedColor,
+                    "c2pa.changedSpeed" => Self::C2paChangedSpeed,
+                    "c2pa.color_adjustments" => Self::C2paColorAdjustments,
+                    "c2pa.converted" => Self::C2paConverted,
+                    "c2pa.copied" => Self::C2paCopied,
+                    "c2pa.created" => Self::C2paCreated,
+                    "c2pa.cropped" => Self::C2paCropped,
+                    "c2pa.deleted" => Self::C2paDeleted,
+                    "c2pa.drawing" => Self::C2paDrawing,
+                    "c2pa.dubbed" => Self::C2paDubbed,
+                    "c2pa.edited" => Self::C2paEdited,
+                    "c2pa.edited.metadata" => Self::C2paEditedMetadata,
+                    "c2pa.filtered" => Self::C2paFiltered,
+                    "c2pa.formatted" => Self::C2paFormatted,
+                    "c2pa.managed" => Self::C2paManaged,
+                    "c2pa.opened" => Self::C2paOpened,
+                    "c2pa.orientation" => Self::C2paOrientation,
+                    "c2pa.produced" => Self::C2paProduced,
+                    "c2pa.placed" => Self::C2paPlaced,
+                    "c2pa.printed" => Self::C2paPrinted,
+                    "c2pa.published" => Self::C2paPublished,
+                    "c2pa.redacted" => Self::C2paRedacted,
+                    "c2pa.removed" => Self::C2paRemoved,
+                    "c2pa.repackaged" => Self::C2paRepackaged,
+                    "c2pa.resized" => Self::C2paResized,
+                    "c2pa.resized.proportional" => Self::C2paResizedProportional,
+                    "c2pa.saved" => Self::C2paSaved,
+                    "c2pa.transcoded" => Self::C2paTranscoded,
+                    "c2pa.translated" => Self::C2paTranslated,
+                    "c2pa.trimmed" => Self::C2paTrimmed,
+                    "c2pa.unknown" => Self::C2paUnknown,
+                    "c2pa.version_updated" => Self::C2paVersionUpdated,
+                    "c2pa.watermarked" => Self::C2paWatermarked,
+                    "c2pa.watermarked.bound" => Self::C2paWatermarkedBound,
+                    "c2pa.watermarked.unbound" => Self::C2paWatermarkedUnbound,
+                    "font.edited" => Self::FontEdited,
+                    "font.subset" => Self::FontSubset,
+                    "font.createdFromVariableFont" => Self::FontCreatedFromVariableFont,
+                    "font.charactersAdded" => Self::FontCharactersAdded,
+                    "font.charactersDeleted" => Self::FontCharactersDeleted,
+                    "font.charactersModified" => Self::FontCharactersModified,
+                    "font.hinted" => Self::FontHinted,
+                    "font.openTypeFeatureAdded" => Self::FontOpenTypeFeatureAdded,
+                    "font.openTypeFeatureModified" => Self::FontOpenTypeFeatureModified,
+                    "font.openTypeFeatureRemoved" => Self::FontOpenTypeFeatureRemoved,
+                    "font.merged" => Self::FontMerged,
+                    other => return Err(serde::de::Error::unknown_variant(other, &["c2pa.addedText", "c2pa.adjustedColor", "c2pa.changedSpeed", "c2pa.color_adjustments", "c2pa.converted", "c2pa.copied", "c2pa.created", "c2pa.cropped", "c2pa.deleted", "c2pa.drawing", "c2pa.dubbed", "c2pa.edited", "c2pa.edited.metadata", "c2pa.filtered", "c2pa.formatted", "c2pa.managed", "c2pa.opened", "c2pa.orientation", "c2pa.produced", "c2pa.placed", "c2pa.printed", "c2pa.published", "c2pa.redacted", "c2pa.removed", "c2pa.repackaged", "c2pa.resized", "c2pa.resized.proportional", "c2pa.saved", "c2pa.transcoded", "c2pa.translated", "c2pa.trimmed", "c2pa.unknown", "c2pa.version_updated", "c2pa.watermarked", "c2pa.watermarked.bound", "c2pa.watermarked.unbound", "font.edited", "font.subset", "font.createdFromVariableFont", "font.charactersAdded", "font.charactersDeleted", "font.charactersModified", "font.hinted", "font.openTypeFeatureAdded", "font.openTypeFeatureModified", "font.openTypeFeatureRemoved", "font.merged"])),
+                })
+            }
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum __CddlChoice {
+            Literals(__CddlLiterals),
+            V47(String),
+        }
+        Ok(match <__CddlChoice as serde::Deserialize>::deserialize(d)? {
+            __CddlChoice::Literals(__CddlLiterals::C2paAddedText) => Self::C2paAddedText,
+            __CddlChoice::Literals(__CddlLiterals::C2paAdjustedColor) => Self::C2paAdjustedColor,
+            __CddlChoice::Literals(__CddlLiterals::C2paChangedSpeed) => Self::C2paChangedSpeed,
+            __CddlChoice::Literals(__CddlLiterals::C2paColorAdjustments) => Self::C2paColorAdjustments,
+            __CddlChoice::Literals(__CddlLiterals::C2paConverted) => Self::C2paConverted,
+            __CddlChoice::Literals(__CddlLiterals::C2paCopied) => Self::C2paCopied,
+            __CddlChoice::Literals(__CddlLiterals::C2paCreated) => Self::C2paCreated,
+            __CddlChoice::Literals(__CddlLiterals::C2paCropped) => Self::C2paCropped,
+            __CddlChoice::Literals(__CddlLiterals::C2paDeleted) => Self::C2paDeleted,
+            __CddlChoice::Literals(__CddlLiterals::C2paDrawing) => Self::C2paDrawing,
+            __CddlChoice::Literals(__CddlLiterals::C2paDubbed) => Self::C2paDubbed,
+            __CddlChoice::Literals(__CddlLiterals::C2paEdited) => Self::C2paEdited,
+            __CddlChoice::Literals(__CddlLiterals::C2paEditedMetadata) => Self::C2paEditedMetadata,
+            __CddlChoice::Literals(__CddlLiterals::C2paFiltered) => Self::C2paFiltered,
+            __CddlChoice::Literals(__CddlLiterals::C2paFormatted) => Self::C2paFormatted,
+            __CddlChoice::Literals(__CddlLiterals::C2paManaged) => Self::C2paManaged,
+            __CddlChoice::Literals(__CddlLiterals::C2paOpened) => Self::C2paOpened,
+            __CddlChoice::Literals(__CddlLiterals::C2paOrientation) => Self::C2paOrientation,
+            __CddlChoice::Literals(__CddlLiterals::C2paProduced) => Self::C2paProduced,
+            __CddlChoice::Literals(__CddlLiterals::C2paPlaced) => Self::C2paPlaced,
+            __CddlChoice::Literals(__CddlLiterals::C2paPrinted) => Self::C2paPrinted,
+            __CddlChoice::Literals(__CddlLiterals::C2paPublished) => Self::C2paPublished,
+            __CddlChoice::Literals(__CddlLiterals::C2paRedacted) => Self::C2paRedacted,
+            __CddlChoice::Literals(__CddlLiterals::C2paRemoved) => Self::C2paRemoved,
+            __CddlChoice::Literals(__CddlLiterals::C2paRepackaged) => Self::C2paRepackaged,
+            __CddlChoice::Literals(__CddlLiterals::C2paResized) => Self::C2paResized,
+            __CddlChoice::Literals(__CddlLiterals::C2paResizedProportional) => Self::C2paResizedProportional,
+            __CddlChoice::Literals(__CddlLiterals::C2paSaved) => Self::C2paSaved,
+            __CddlChoice::Literals(__CddlLiterals::C2paTranscoded) => Self::C2paTranscoded,
+            __CddlChoice::Literals(__CddlLiterals::C2paTranslated) => Self::C2paTranslated,
+            __CddlChoice::Literals(__CddlLiterals::C2paTrimmed) => Self::C2paTrimmed,
+            __CddlChoice::Literals(__CddlLiterals::C2paUnknown) => Self::C2paUnknown,
+            __CddlChoice::Literals(__CddlLiterals::C2paVersionUpdated) => Self::C2paVersionUpdated,
+            __CddlChoice::Literals(__CddlLiterals::C2paWatermarked) => Self::C2paWatermarked,
+            __CddlChoice::Literals(__CddlLiterals::C2paWatermarkedBound) => Self::C2paWatermarkedBound,
+            __CddlChoice::Literals(__CddlLiterals::C2paWatermarkedUnbound) => Self::C2paWatermarkedUnbound,
+            __CddlChoice::Literals(__CddlLiterals::FontEdited) => Self::FontEdited,
+            __CddlChoice::Literals(__CddlLiterals::FontSubset) => Self::FontSubset,
+            __CddlChoice::Literals(__CddlLiterals::FontCreatedFromVariableFont) => Self::FontCreatedFromVariableFont,
+            __CddlChoice::Literals(__CddlLiterals::FontCharactersAdded) => Self::FontCharactersAdded,
+            __CddlChoice::Literals(__CddlLiterals::FontCharactersDeleted) => Self::FontCharactersDeleted,
+            __CddlChoice::Literals(__CddlLiterals::FontCharactersModified) => Self::FontCharactersModified,
+            __CddlChoice::Literals(__CddlLiterals::FontHinted) => Self::FontHinted,
+            __CddlChoice::Literals(__CddlLiterals::FontOpenTypeFeatureAdded) => Self::FontOpenTypeFeatureAdded,
+            __CddlChoice::Literals(__CddlLiterals::FontOpenTypeFeatureModified) => Self::FontOpenTypeFeatureModified,
+            __CddlChoice::Literals(__CddlLiterals::FontOpenTypeFeatureRemoved) => Self::FontOpenTypeFeatureRemoved,
+            __CddlChoice::Literals(__CddlLiterals::FontMerged) => Self::FontMerged,
+            __CddlChoice::V47(v) => Self::Tstr(v),
+        })
+    }
 }
 
 pub type Buuid = Vec<u8>;
@@ -226,7 +417,7 @@ pub struct ActionItemsMap {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub changed: Option<String>,
     /// The value of the xmpMM:InstanceID property for the modified (output) resource
-    #[serde_as(as = "Option<serde_with::Bytes>")]
+    #[serde_as(as = "Option<__cddl_tag_helpers::Tagged<37, serde_with::Bytes>>")]
     #[serde(rename = "instanceID")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub instance_id: Option<Buuid>,
@@ -239,7 +430,7 @@ pub struct ActionItemsMap {
     pub digital_source_type: Option<String>,
 }
 
-#[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
+#[derive(Clone, Debug, serde::Serialize)]
 pub struct ParametersMap {
     /// A hashed-uri to the ingredient assertion that this action acts on
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -247,21 +438,121 @@ pub struct ParametersMap {
     /// Additional description of the action
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    #[serde(flatten)]
     pub entries: std::collections::HashMap<String, ciborium::Value>,
 }
+impl<'de> serde::Deserialize<'de> for ParametersMap {
+    fn deserialize<__CddlDeserializer: serde::Deserializer<'de>>(d: __CddlDeserializer) -> Result<Self, __CddlDeserializer::Error> {
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue0(
+            HashedUriMap,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue1(
+            String,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue2(
+            ciborium::Value,
+        );
+        #[derive(serde::Deserialize)]
+        enum __CddlField {
+            #[serde(rename = "ingredient")] F0,
+            #[serde(rename = "description")] F1,
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum __CddlKey {
+            Field(__CddlField),
+            Entries2(String),
+        }
+        struct __CddlVisitor;
+        impl<'de> serde::de::Visitor<'de> for __CddlVisitor {
+            type Value = ParametersMap;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { f.write_str("a map") }
+            fn visit_map<__CddlMapAccess: serde::de::MapAccess<'de>>(self, mut map: __CddlMapAccess) -> Result<Self::Value, __CddlMapAccess::Error> {
+                let mut __f0 = None;
+                let mut __f1 = None;
+                let mut __f2 = <std::collections::HashMap<String, ciborium::Value> as Default>::default();
+                while let Some(key) = map.next_key::<__CddlKey>()? {
+                    match key {
+                        __CddlKey::Field(__CddlField::F0) => {
+                            if __f0.is_some() { return Err(serde::de::Error::duplicate_field("ingredient")); }
+                            __f0 = Some(map.next_value::<__CddlValue0>()?.0);
+                        }
+                        __CddlKey::Field(__CddlField::F1) => {
+                            if __f1.is_some() { return Err(serde::de::Error::duplicate_field("description")); }
+                            __f1 = Some(map.next_value::<__CddlValue1>()?.0);
+                        }
+                        __CddlKey::Entries2(k) => { __f2.insert(k, map.next_value::<__CddlValue2>()?.0); }
+                    }
+                }
+                Ok(ParametersMap {
+                    ingredient: __f0,
+                    description: __f1,
+                    entries: __f2,
+                })
+            }
+        }
+        d.deserialize_map(__CddlVisitor)
+    }
+}
 
-#[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
-#[serde(untagged)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum ActionReason {
-    #[serde(rename = "c2pa.PII.present")]
     C2paPiiPresent,
-    #[serde(rename = "c2pa.invalid.data")]
     C2paInvalidData,
-    #[serde(rename = "c2pa.tradesecret.present")]
     C2paTradesecretPresent,
-    #[serde(rename = "c2pa.government.confidential")]
     C2paGovernmentConfidential,
     Tstr(String),
+}
+impl serde::Serialize for ActionReason {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::C2paPiiPresent => s.serialize_str("c2pa.PII.present"),
+            Self::C2paInvalidData => s.serialize_str("c2pa.invalid.data"),
+            Self::C2paTradesecretPresent => s.serialize_str("c2pa.tradesecret.present"),
+            Self::C2paGovernmentConfidential => s.serialize_str("c2pa.government.confidential"),
+            Self::Tstr(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for ActionReason {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        enum __CddlLiterals {
+            C2paPiiPresent,
+            C2paInvalidData,
+            C2paTradesecretPresent,
+            C2paGovernmentConfidential,
+        }
+        impl<'de> serde::Deserialize<'de> for __CddlLiterals {
+            fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                Ok(match <String as serde::Deserialize>::deserialize(d)?.as_str() {
+                    "c2pa.PII.present" => Self::C2paPiiPresent,
+                    "c2pa.invalid.data" => Self::C2paInvalidData,
+                    "c2pa.tradesecret.present" => Self::C2paTradesecretPresent,
+                    "c2pa.government.confidential" => Self::C2paGovernmentConfidential,
+                    other => return Err(serde::de::Error::unknown_variant(other, &["c2pa.PII.present", "c2pa.invalid.data", "c2pa.tradesecret.present", "c2pa.government.confidential"])),
+                })
+            }
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum __CddlChoice {
+            Literals(__CddlLiterals),
+            V4(String),
+        }
+        Ok(match <__CddlChoice as serde::Deserialize>::deserialize(d)? {
+            __CddlChoice::Literals(__CddlLiterals::C2paPiiPresent) => Self::C2paPiiPresent,
+            __CddlChoice::Literals(__CddlLiterals::C2paInvalidData) => Self::C2paInvalidData,
+            __CddlChoice::Literals(__CddlLiterals::C2paTradesecretPresent) => Self::C2paTradesecretPresent,
+            __CddlChoice::Literals(__CddlLiterals::C2paGovernmentConfidential) => Self::C2paGovernmentConfidential,
+            __CddlChoice::V4(v) => Self::Tstr(v),
+        })
+    }
 }
 
 #[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
@@ -345,12 +636,44 @@ pub struct ActionTemplateMapV2 {
     pub template_parameters: Option<ParametersCommonMapV2>,
 }
 
-#[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
+#[derive(Clone, Debug, serde::Serialize)]
 pub struct ParametersCommonMapV2 {
+    #[serde(flatten)]
     pub entries: std::collections::HashMap<String, ciborium::Value>,
 }
+impl<'de> serde::Deserialize<'de> for ParametersCommonMapV2 {
+    fn deserialize<__CddlDeserializer: serde::Deserializer<'de>>(d: __CddlDeserializer) -> Result<Self, __CddlDeserializer::Error> {
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue0(
+            ciborium::Value,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum __CddlKey {
+            Entries0(String),
+        }
+        struct __CddlVisitor;
+        impl<'de> serde::de::Visitor<'de> for __CddlVisitor {
+            type Value = ParametersCommonMapV2;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { f.write_str("a map") }
+            fn visit_map<__CddlMapAccess: serde::de::MapAccess<'de>>(self, mut map: __CddlMapAccess) -> Result<Self::Value, __CddlMapAccess::Error> {
+                let mut __f0 = <std::collections::HashMap<String, ciborium::Value> as Default>::default();
+                while let Some(key) = map.next_key::<__CddlKey>()? {
+                    match key {
+                        __CddlKey::Entries0(k) => { __f0.insert(k, map.next_value::<__CddlValue0>()?.0); }
+                    }
+                }
+                Ok(ParametersCommonMapV2 {
+                    entries: __f0,
+                })
+            }
+        }
+        d.deserialize_map(__CddlVisitor)
+    }
+}
 
-#[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
+#[derive(Clone, Debug, serde::Serialize)]
 pub struct ParametersMapV2 {
     /// A JUMBF URI to the redacted assertion, required when the action is `c2pa.redacted`
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -370,9 +693,103 @@ pub struct ParametersMapV2 {
     #[serde(rename = "multipleInstances")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub multiple_instances: Option<bool>,
-    /// anything from the common parameters
-    #[serde(rename = "parameters-common-map-v2")]
-    pub parameters_common_map_v2: ParametersCommonMapV2,
+    #[serde(flatten)]
+    pub entries: std::collections::HashMap<String, ciborium::Value>,
+}
+impl<'de> serde::Deserialize<'de> for ParametersMapV2 {
+    fn deserialize<__CddlDeserializer: serde::Deserializer<'de>>(d: __CddlDeserializer) -> Result<Self, __CddlDeserializer::Error> {
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue0(
+            crate::jumbf_uri::JumbfUri,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue1(
+            Vec<HashedUriMap>,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue2(
+            String,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue3(
+            String,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue4(
+            bool,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue5(
+            ciborium::Value,
+        );
+        #[derive(serde::Deserialize)]
+        enum __CddlField {
+            #[serde(rename = "redacted")] F0,
+            #[serde(rename = "ingredients")] F1,
+            #[serde(rename = "sourceLanguage")] F2,
+            #[serde(rename = "targetLanguage")] F3,
+            #[serde(rename = "multipleInstances")] F4,
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum __CddlKey {
+            Field(__CddlField),
+            Entries5(String),
+        }
+        struct __CddlVisitor;
+        impl<'de> serde::de::Visitor<'de> for __CddlVisitor {
+            type Value = ParametersMapV2;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { f.write_str("a map") }
+            fn visit_map<__CddlMapAccess: serde::de::MapAccess<'de>>(self, mut map: __CddlMapAccess) -> Result<Self::Value, __CddlMapAccess::Error> {
+                let mut __f0 = None;
+                let mut __f1 = None;
+                let mut __f2 = None;
+                let mut __f3 = None;
+                let mut __f4 = None;
+                let mut __f5 = <std::collections::HashMap<String, ciborium::Value> as Default>::default();
+                while let Some(key) = map.next_key::<__CddlKey>()? {
+                    match key {
+                        __CddlKey::Field(__CddlField::F0) => {
+                            if __f0.is_some() { return Err(serde::de::Error::duplicate_field("redacted")); }
+                            __f0 = Some(map.next_value::<__CddlValue0>()?.0);
+                        }
+                        __CddlKey::Field(__CddlField::F1) => {
+                            if __f1.is_some() { return Err(serde::de::Error::duplicate_field("ingredients")); }
+                            __f1 = Some(map.next_value::<__CddlValue1>()?.0);
+                        }
+                        __CddlKey::Field(__CddlField::F2) => {
+                            if __f2.is_some() { return Err(serde::de::Error::duplicate_field("sourceLanguage")); }
+                            __f2 = Some(map.next_value::<__CddlValue2>()?.0);
+                        }
+                        __CddlKey::Field(__CddlField::F3) => {
+                            if __f3.is_some() { return Err(serde::de::Error::duplicate_field("targetLanguage")); }
+                            __f3 = Some(map.next_value::<__CddlValue3>()?.0);
+                        }
+                        __CddlKey::Field(__CddlField::F4) => {
+                            if __f4.is_some() { return Err(serde::de::Error::duplicate_field("multipleInstances")); }
+                            __f4 = Some(map.next_value::<__CddlValue4>()?.0);
+                        }
+                        __CddlKey::Entries5(k) => { __f5.insert(k, map.next_value::<__CddlValue5>()?.0); }
+                    }
+                }
+                Ok(ParametersMapV2 {
+                    redacted: __f0,
+                    ingredients: __f1,
+                    source_language: __f2,
+                    target_language: __f3,
+                    multiple_instances: __f4,
+                    entries: __f5,
+                })
+            }
+        }
+        d.deserialize_map(__CddlVisitor)
+    }
 }
 
 /// CDDL Schema for AI Model Disclosure Metadata
@@ -423,7 +840,7 @@ pub struct ContentProfileMap {
 /// "fully_autonomous"  -> no human review after model output (highest scrutiny)
 /// "prompt_guided"     -> human provided prompts/config but no final approval (moderate scrutiny)
 /// "human_validated"   -> human reviewed/approved final output prior to release (reduced automated scrutiny when attested)
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum HumanOversightEnum {
     FullyAutonomous,
     PromptGuided,
@@ -527,7 +944,7 @@ pub struct AssertionMetadataMap {
     pub region_of_interest: Option<RegionMap>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum SourceType {
     Signer,
     ClaimGeneratorRee,
@@ -602,7 +1019,7 @@ pub struct SourceMap {
 
 pub type IntRange = u64;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum ReviewCode {
     ActionsUnknownActionsPerformed,
     ActionsMissing,
@@ -708,72 +1125,193 @@ pub struct AraReferenceUriMap {
     pub uri: String,
 }
 
-#[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
-#[serde(untagged)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum TypeChoice {
-    #[serde(rename = "c2pa.types.classifier")]
     C2paTypesClassifier,
-    #[serde(rename = "c2pa.types.cluster")]
     C2paTypesCluster,
-    #[serde(rename = "c2pa.types.dataset")]
     C2paTypesDataset,
-    #[serde(rename = "c2pa.types.dataset.jax")]
     C2paTypesDatasetJax,
-    #[serde(rename = "c2pa.types.dataset.keras")]
     C2paTypesDatasetKeras,
-    #[serde(rename = "c2pa.types.dataset.ml_net")]
     C2paTypesDatasetMlNet,
-    #[serde(rename = "c2pa.types.dataset.mxnet")]
     C2paTypesDatasetMxnet,
-    #[serde(rename = "c2pa.types.dataset.onnx")]
     C2paTypesDatasetOnnx,
-    #[serde(rename = "c2pa.types.dataset.openvino")]
     C2paTypesDatasetOpenvino,
-    #[serde(rename = "c2pa.types.dataset.pytorch")]
     C2paTypesDatasetPytorch,
-    #[serde(rename = "c2pa.types.dataset.tensorflow")]
     C2paTypesDatasetTensorflow,
-    #[serde(rename = "c2pa.types.format.numpy")]
     C2paTypesFormatNumpy,
-    #[serde(rename = "c2pa.types.format.protobuf")]
     C2paTypesFormatProtobuf,
-    #[serde(rename = "c2pa.types.format.pickle")]
     C2paTypesFormatPickle,
-    #[serde(rename = "c2pa.types.generator")]
     C2paTypesGenerator,
-    #[serde(rename = "c2pa.types.generator.prompt")]
     C2paTypesGeneratorPrompt,
-    #[serde(rename = "c2pa.types.generator.seed")]
     C2paTypesGeneratorSeed,
-    #[serde(rename = "c2pa.types.model")]
     C2paTypesModel,
-    #[serde(rename = "c2pa.types.model.jax")]
     C2paTypesModelJax,
-    #[serde(rename = "c2pa.types.model.keras")]
     C2paTypesModelKeras,
-    #[serde(rename = "c2pa.types.model.ml_net")]
     C2paTypesModelMlNet,
-    #[serde(rename = "c2pa.types.model.mxnet")]
     C2paTypesModelMxnet,
-    #[serde(rename = "c2pa.types.model.onnx")]
     C2paTypesModelOnnx,
-    #[serde(rename = "c2pa.types.model.openvino")]
     C2paTypesModelOpenvino,
-    #[serde(rename = "c2pa.types.model.openvino.parameter")]
     C2paTypesModelOpenvinoParameter,
-    #[serde(rename = "c2pa.types.model.openvino.topology")]
     C2paTypesModelOpenvinoTopology,
-    #[serde(rename = "c2pa.types.model.pytorch")]
     C2paTypesModelPytorch,
-    #[serde(rename = "c2pa.types.model.tensorflow")]
     C2paTypesModelTensorflow,
-    #[serde(rename = "c2pa.types.regressor")]
     C2paTypesRegressor,
-    #[serde(rename = "c2pa.types.tensorflow.hubmodule")]
     C2paTypesTensorflowHubmodule,
-    #[serde(rename = "c2pa.types.tensorflow.savedmodel")]
     C2paTypesTensorflowSavedmodel,
     Tstr(String),
+}
+impl serde::Serialize for TypeChoice {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::C2paTypesClassifier => s.serialize_str("c2pa.types.classifier"),
+            Self::C2paTypesCluster => s.serialize_str("c2pa.types.cluster"),
+            Self::C2paTypesDataset => s.serialize_str("c2pa.types.dataset"),
+            Self::C2paTypesDatasetJax => s.serialize_str("c2pa.types.dataset.jax"),
+            Self::C2paTypesDatasetKeras => s.serialize_str("c2pa.types.dataset.keras"),
+            Self::C2paTypesDatasetMlNet => s.serialize_str("c2pa.types.dataset.ml_net"),
+            Self::C2paTypesDatasetMxnet => s.serialize_str("c2pa.types.dataset.mxnet"),
+            Self::C2paTypesDatasetOnnx => s.serialize_str("c2pa.types.dataset.onnx"),
+            Self::C2paTypesDatasetOpenvino => s.serialize_str("c2pa.types.dataset.openvino"),
+            Self::C2paTypesDatasetPytorch => s.serialize_str("c2pa.types.dataset.pytorch"),
+            Self::C2paTypesDatasetTensorflow => s.serialize_str("c2pa.types.dataset.tensorflow"),
+            Self::C2paTypesFormatNumpy => s.serialize_str("c2pa.types.format.numpy"),
+            Self::C2paTypesFormatProtobuf => s.serialize_str("c2pa.types.format.protobuf"),
+            Self::C2paTypesFormatPickle => s.serialize_str("c2pa.types.format.pickle"),
+            Self::C2paTypesGenerator => s.serialize_str("c2pa.types.generator"),
+            Self::C2paTypesGeneratorPrompt => s.serialize_str("c2pa.types.generator.prompt"),
+            Self::C2paTypesGeneratorSeed => s.serialize_str("c2pa.types.generator.seed"),
+            Self::C2paTypesModel => s.serialize_str("c2pa.types.model"),
+            Self::C2paTypesModelJax => s.serialize_str("c2pa.types.model.jax"),
+            Self::C2paTypesModelKeras => s.serialize_str("c2pa.types.model.keras"),
+            Self::C2paTypesModelMlNet => s.serialize_str("c2pa.types.model.ml_net"),
+            Self::C2paTypesModelMxnet => s.serialize_str("c2pa.types.model.mxnet"),
+            Self::C2paTypesModelOnnx => s.serialize_str("c2pa.types.model.onnx"),
+            Self::C2paTypesModelOpenvino => s.serialize_str("c2pa.types.model.openvino"),
+            Self::C2paTypesModelOpenvinoParameter => s.serialize_str("c2pa.types.model.openvino.parameter"),
+            Self::C2paTypesModelOpenvinoTopology => s.serialize_str("c2pa.types.model.openvino.topology"),
+            Self::C2paTypesModelPytorch => s.serialize_str("c2pa.types.model.pytorch"),
+            Self::C2paTypesModelTensorflow => s.serialize_str("c2pa.types.model.tensorflow"),
+            Self::C2paTypesRegressor => s.serialize_str("c2pa.types.regressor"),
+            Self::C2paTypesTensorflowHubmodule => s.serialize_str("c2pa.types.tensorflow.hubmodule"),
+            Self::C2paTypesTensorflowSavedmodel => s.serialize_str("c2pa.types.tensorflow.savedmodel"),
+            Self::Tstr(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for TypeChoice {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        enum __CddlLiterals {
+            C2paTypesClassifier,
+            C2paTypesCluster,
+            C2paTypesDataset,
+            C2paTypesDatasetJax,
+            C2paTypesDatasetKeras,
+            C2paTypesDatasetMlNet,
+            C2paTypesDatasetMxnet,
+            C2paTypesDatasetOnnx,
+            C2paTypesDatasetOpenvino,
+            C2paTypesDatasetPytorch,
+            C2paTypesDatasetTensorflow,
+            C2paTypesFormatNumpy,
+            C2paTypesFormatProtobuf,
+            C2paTypesFormatPickle,
+            C2paTypesGenerator,
+            C2paTypesGeneratorPrompt,
+            C2paTypesGeneratorSeed,
+            C2paTypesModel,
+            C2paTypesModelJax,
+            C2paTypesModelKeras,
+            C2paTypesModelMlNet,
+            C2paTypesModelMxnet,
+            C2paTypesModelOnnx,
+            C2paTypesModelOpenvino,
+            C2paTypesModelOpenvinoParameter,
+            C2paTypesModelOpenvinoTopology,
+            C2paTypesModelPytorch,
+            C2paTypesModelTensorflow,
+            C2paTypesRegressor,
+            C2paTypesTensorflowHubmodule,
+            C2paTypesTensorflowSavedmodel,
+        }
+        impl<'de> serde::Deserialize<'de> for __CddlLiterals {
+            fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                Ok(match <String as serde::Deserialize>::deserialize(d)?.as_str() {
+                    "c2pa.types.classifier" => Self::C2paTypesClassifier,
+                    "c2pa.types.cluster" => Self::C2paTypesCluster,
+                    "c2pa.types.dataset" => Self::C2paTypesDataset,
+                    "c2pa.types.dataset.jax" => Self::C2paTypesDatasetJax,
+                    "c2pa.types.dataset.keras" => Self::C2paTypesDatasetKeras,
+                    "c2pa.types.dataset.ml_net" => Self::C2paTypesDatasetMlNet,
+                    "c2pa.types.dataset.mxnet" => Self::C2paTypesDatasetMxnet,
+                    "c2pa.types.dataset.onnx" => Self::C2paTypesDatasetOnnx,
+                    "c2pa.types.dataset.openvino" => Self::C2paTypesDatasetOpenvino,
+                    "c2pa.types.dataset.pytorch" => Self::C2paTypesDatasetPytorch,
+                    "c2pa.types.dataset.tensorflow" => Self::C2paTypesDatasetTensorflow,
+                    "c2pa.types.format.numpy" => Self::C2paTypesFormatNumpy,
+                    "c2pa.types.format.protobuf" => Self::C2paTypesFormatProtobuf,
+                    "c2pa.types.format.pickle" => Self::C2paTypesFormatPickle,
+                    "c2pa.types.generator" => Self::C2paTypesGenerator,
+                    "c2pa.types.generator.prompt" => Self::C2paTypesGeneratorPrompt,
+                    "c2pa.types.generator.seed" => Self::C2paTypesGeneratorSeed,
+                    "c2pa.types.model" => Self::C2paTypesModel,
+                    "c2pa.types.model.jax" => Self::C2paTypesModelJax,
+                    "c2pa.types.model.keras" => Self::C2paTypesModelKeras,
+                    "c2pa.types.model.ml_net" => Self::C2paTypesModelMlNet,
+                    "c2pa.types.model.mxnet" => Self::C2paTypesModelMxnet,
+                    "c2pa.types.model.onnx" => Self::C2paTypesModelOnnx,
+                    "c2pa.types.model.openvino" => Self::C2paTypesModelOpenvino,
+                    "c2pa.types.model.openvino.parameter" => Self::C2paTypesModelOpenvinoParameter,
+                    "c2pa.types.model.openvino.topology" => Self::C2paTypesModelOpenvinoTopology,
+                    "c2pa.types.model.pytorch" => Self::C2paTypesModelPytorch,
+                    "c2pa.types.model.tensorflow" => Self::C2paTypesModelTensorflow,
+                    "c2pa.types.regressor" => Self::C2paTypesRegressor,
+                    "c2pa.types.tensorflow.hubmodule" => Self::C2paTypesTensorflowHubmodule,
+                    "c2pa.types.tensorflow.savedmodel" => Self::C2paTypesTensorflowSavedmodel,
+                    other => return Err(serde::de::Error::unknown_variant(other, &["c2pa.types.classifier", "c2pa.types.cluster", "c2pa.types.dataset", "c2pa.types.dataset.jax", "c2pa.types.dataset.keras", "c2pa.types.dataset.ml_net", "c2pa.types.dataset.mxnet", "c2pa.types.dataset.onnx", "c2pa.types.dataset.openvino", "c2pa.types.dataset.pytorch", "c2pa.types.dataset.tensorflow", "c2pa.types.format.numpy", "c2pa.types.format.protobuf", "c2pa.types.format.pickle", "c2pa.types.generator", "c2pa.types.generator.prompt", "c2pa.types.generator.seed", "c2pa.types.model", "c2pa.types.model.jax", "c2pa.types.model.keras", "c2pa.types.model.ml_net", "c2pa.types.model.mxnet", "c2pa.types.model.onnx", "c2pa.types.model.openvino", "c2pa.types.model.openvino.parameter", "c2pa.types.model.openvino.topology", "c2pa.types.model.pytorch", "c2pa.types.model.tensorflow", "c2pa.types.regressor", "c2pa.types.tensorflow.hubmodule", "c2pa.types.tensorflow.savedmodel"])),
+                })
+            }
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum __CddlChoice {
+            Literals(__CddlLiterals),
+            V31(String),
+        }
+        Ok(match <__CddlChoice as serde::Deserialize>::deserialize(d)? {
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesClassifier) => Self::C2paTypesClassifier,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesCluster) => Self::C2paTypesCluster,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesDataset) => Self::C2paTypesDataset,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesDatasetJax) => Self::C2paTypesDatasetJax,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesDatasetKeras) => Self::C2paTypesDatasetKeras,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesDatasetMlNet) => Self::C2paTypesDatasetMlNet,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesDatasetMxnet) => Self::C2paTypesDatasetMxnet,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesDatasetOnnx) => Self::C2paTypesDatasetOnnx,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesDatasetOpenvino) => Self::C2paTypesDatasetOpenvino,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesDatasetPytorch) => Self::C2paTypesDatasetPytorch,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesDatasetTensorflow) => Self::C2paTypesDatasetTensorflow,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesFormatNumpy) => Self::C2paTypesFormatNumpy,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesFormatProtobuf) => Self::C2paTypesFormatProtobuf,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesFormatPickle) => Self::C2paTypesFormatPickle,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesGenerator) => Self::C2paTypesGenerator,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesGeneratorPrompt) => Self::C2paTypesGeneratorPrompt,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesGeneratorSeed) => Self::C2paTypesGeneratorSeed,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesModel) => Self::C2paTypesModel,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesModelJax) => Self::C2paTypesModelJax,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesModelKeras) => Self::C2paTypesModelKeras,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesModelMlNet) => Self::C2paTypesModelMlNet,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesModelMxnet) => Self::C2paTypesModelMxnet,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesModelOnnx) => Self::C2paTypesModelOnnx,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesModelOpenvino) => Self::C2paTypesModelOpenvino,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesModelOpenvinoParameter) => Self::C2paTypesModelOpenvinoParameter,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesModelOpenvinoTopology) => Self::C2paTypesModelOpenvinoTopology,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesModelPytorch) => Self::C2paTypesModelPytorch,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesModelTensorflow) => Self::C2paTypesModelTensorflow,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesRegressor) => Self::C2paTypesRegressor,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesTensorflowHubmodule) => Self::C2paTypesTensorflowHubmodule,
+            __CddlChoice::Literals(__CddlLiterals::C2paTypesTensorflowSavedmodel) => Self::C2paTypesTensorflowSavedmodel,
+            __CddlChoice::V31(v) => Self::Tstr(v),
+        })
+    }
 }
 
 #[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
@@ -1050,7 +1588,7 @@ pub struct ClaimMapV2 {
     pub metadata: Option<AssertionMetadataMap>,
 }
 
-#[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
+#[derive(Clone, Debug, serde::Serialize)]
 pub struct GeneratorInfoMap {
     /// A human readable string naming the claim generator
     pub name: String,
@@ -1063,7 +1601,91 @@ pub struct GeneratorInfoMap {
     /// A human readable string of the operating system the claim generator is running on
     #[serde(skip_serializing_if = "Option::is_none")]
     pub operating_system: Option<String>,
+    #[serde(flatten)]
     pub entries: std::collections::HashMap<String, ciborium::Value>,
+}
+impl<'de> serde::Deserialize<'de> for GeneratorInfoMap {
+    fn deserialize<__CddlDeserializer: serde::Deserializer<'de>>(d: __CddlDeserializer) -> Result<Self, __CddlDeserializer::Error> {
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue0(
+            String,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue1(
+            String,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue2(
+            ciborium::Value,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue3(
+            String,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue4(
+            ciborium::Value,
+        );
+        #[derive(serde::Deserialize)]
+        enum __CddlField {
+            #[serde(rename = "name")] F0,
+            #[serde(rename = "version")] F1,
+            #[serde(rename = "icon")] F2,
+            #[serde(rename = "operating_system")] F3,
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum __CddlKey {
+            Field(__CddlField),
+            Entries4(String),
+        }
+        struct __CddlVisitor;
+        impl<'de> serde::de::Visitor<'de> for __CddlVisitor {
+            type Value = GeneratorInfoMap;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { f.write_str("a map") }
+            fn visit_map<__CddlMapAccess: serde::de::MapAccess<'de>>(self, mut map: __CddlMapAccess) -> Result<Self::Value, __CddlMapAccess::Error> {
+                let mut __f0 = None;
+                let mut __f1 = None;
+                let mut __f2 = None;
+                let mut __f3 = None;
+                let mut __f4 = <std::collections::HashMap<String, ciborium::Value> as Default>::default();
+                while let Some(key) = map.next_key::<__CddlKey>()? {
+                    match key {
+                        __CddlKey::Field(__CddlField::F0) => {
+                            if __f0.is_some() { return Err(serde::de::Error::duplicate_field("name")); }
+                            __f0 = Some(map.next_value::<__CddlValue0>()?.0);
+                        }
+                        __CddlKey::Field(__CddlField::F1) => {
+                            if __f1.is_some() { return Err(serde::de::Error::duplicate_field("version")); }
+                            __f1 = Some(map.next_value::<__CddlValue1>()?.0);
+                        }
+                        __CddlKey::Field(__CddlField::F2) => {
+                            if __f2.is_some() { return Err(serde::de::Error::duplicate_field("icon")); }
+                            __f2 = Some(map.next_value::<__CddlValue2>()?.0);
+                        }
+                        __CddlKey::Field(__CddlField::F3) => {
+                            if __f3.is_some() { return Err(serde::de::Error::duplicate_field("operating_system")); }
+                            __f3 = Some(map.next_value::<__CddlValue3>()?.0);
+                        }
+                        __CddlKey::Entries4(k) => { __f4.insert(k, map.next_value::<__CddlValue4>()?.0); }
+                    }
+                }
+                Ok(GeneratorInfoMap {
+                    name: __f0.ok_or_else(|| serde::de::Error::missing_field("name"))?,
+                    version: __f1,
+                    icon: __f2,
+                    operating_system: __f3,
+                    entries: __f4,
+                })
+            }
+        }
+        d.deserialize_map(__CddlVisitor)
+    }
 }
 
 /// Assertion that references the actual assertion stored in the cloud
@@ -1236,7 +1858,7 @@ pub struct DepthmapGdepthMap {
 
 pub type Base64StringType = String;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum MimeChoice {
     ImageJpeg,
     ImagePng,
@@ -1277,7 +1899,7 @@ pub type MimeType = MimeChoice;
 
 pub type ConfidenceMimeType = MimeChoice;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum FormatChoice {
     RangeInverse,
     RangeLinear,
@@ -1317,7 +1939,7 @@ impl<'de> serde::Deserialize<'de> for FormatChoice {
 pub type FormatType = FormatChoice;
 
 /// Unit can be meter represented as "m" or could be millimeter represented as "mm"
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum UnitChoice {
     /// Unit can be meter represented as "m" or could be millimeter represented as "mm"
     M,
@@ -1365,7 +1987,7 @@ impl<'de> serde::Deserialize<'de> for UnitChoice {
 
 pub type UnitType = UnitChoice;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum DepthMeasChoice {
     OpticalAxis,
     OpticRay,
@@ -1425,14 +2047,14 @@ pub struct EndorsementTargetMap {
 #[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
 pub struct PublicCredential {
     /// an extensible field allowing the specification of the credential payload
-    #[serde(rename = "credential-type")]
+    #[serde(rename = "$credential-type")]
     pub credential_type: ciborium::Value,
 }
 
 /// credentials with this type are a DER-encoded ASN.1 SubjectPublicKeyInfo structure, as a bstr (specification text for usage)
 pub type CredentialType = u64;
 
-#[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
+#[derive(Clone, Debug, serde::Serialize)]
 pub struct EnvironmentalSustainabilityMap {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub energy_kwh: Option<EnvironmentalSustainabilityMeasurementMap>,
@@ -1443,7 +2065,91 @@ pub struct EnvironmentalSustainabilityMap {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub metadata: Option<AssertionMetadataMap>,
     /// allow for any other custom use case
+    #[serde(flatten)]
     pub entries: std::collections::HashMap<String, ciborium::Value>,
+}
+impl<'de> serde::Deserialize<'de> for EnvironmentalSustainabilityMap {
+    fn deserialize<__CddlDeserializer: serde::Deserializer<'de>>(d: __CddlDeserializer) -> Result<Self, __CddlDeserializer::Error> {
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue0(
+            EnvironmentalSustainabilityMeasurementMap,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue1(
+            EnvironmentalSustainabilityMeasurementMap,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue2(
+            EnvironmentalSustainabilityMeasurementMap,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue3(
+            AssertionMetadataMap,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue4(
+            ciborium::Value,
+        );
+        #[derive(serde::Deserialize)]
+        enum __CddlField {
+            #[serde(rename = "energy_kwh")] F0,
+            #[serde(rename = "carbon_kgco2e")] F1,
+            #[serde(rename = "water_litres")] F2,
+            #[serde(rename = "metadata")] F3,
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum __CddlKey {
+            Field(__CddlField),
+            Entries4(String),
+        }
+        struct __CddlVisitor;
+        impl<'de> serde::de::Visitor<'de> for __CddlVisitor {
+            type Value = EnvironmentalSustainabilityMap;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { f.write_str("a map") }
+            fn visit_map<__CddlMapAccess: serde::de::MapAccess<'de>>(self, mut map: __CddlMapAccess) -> Result<Self::Value, __CddlMapAccess::Error> {
+                let mut __f0 = None;
+                let mut __f1 = None;
+                let mut __f2 = None;
+                let mut __f3 = None;
+                let mut __f4 = <std::collections::HashMap<String, ciborium::Value> as Default>::default();
+                while let Some(key) = map.next_key::<__CddlKey>()? {
+                    match key {
+                        __CddlKey::Field(__CddlField::F0) => {
+                            if __f0.is_some() { return Err(serde::de::Error::duplicate_field("energy_kwh")); }
+                            __f0 = Some(map.next_value::<__CddlValue0>()?.0);
+                        }
+                        __CddlKey::Field(__CddlField::F1) => {
+                            if __f1.is_some() { return Err(serde::de::Error::duplicate_field("carbon_kgco2e")); }
+                            __f1 = Some(map.next_value::<__CddlValue1>()?.0);
+                        }
+                        __CddlKey::Field(__CddlField::F2) => {
+                            if __f2.is_some() { return Err(serde::de::Error::duplicate_field("water_litres")); }
+                            __f2 = Some(map.next_value::<__CddlValue2>()?.0);
+                        }
+                        __CddlKey::Field(__CddlField::F3) => {
+                            if __f3.is_some() { return Err(serde::de::Error::duplicate_field("metadata")); }
+                            __f3 = Some(map.next_value::<__CddlValue3>()?.0);
+                        }
+                        __CddlKey::Entries4(k) => { __f4.insert(k, map.next_value::<__CddlValue4>()?.0); }
+                    }
+                }
+                Ok(EnvironmentalSustainabilityMap {
+                    energy_kwh: __f0,
+                    carbon_kgco2e: __f1,
+                    water_litres: __f2,
+                    metadata: __f3,
+                    entries: __f4,
+                })
+            }
+        }
+        d.deserialize_map(__CddlVisitor)
+    }
 }
 
 #[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
@@ -1493,7 +2199,7 @@ pub type FontSlantRange = f64;
 /// The different 'variation axis` for the fonts are detailed here.  The tag
 /// names for the different axes are in parenthesis in the comments for each
 /// parameter.
-#[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
+#[derive(Clone, Debug, serde::Serialize)]
 pub struct FontParameterCreatedFromVariableFontMap {
     /// Weight(wght) or thickness of the font to be instantiated.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1512,7 +2218,103 @@ pub struct FontParameterCreatedFromVariableFontMap {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub optical_size: Option<ciborium::Value>,
     /// Name and type of the custom axes.
+    #[serde(flatten)]
     pub entries: std::collections::HashMap<String, ciborium::Value>,
+}
+impl<'de> serde::Deserialize<'de> for FontParameterCreatedFromVariableFontMap {
+    fn deserialize<__CddlDeserializer: serde::Deserializer<'de>>(d: __CddlDeserializer) -> Result<Self, __CddlDeserializer::Error> {
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue0(
+            FontWeightRange,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue1(
+            FontWidthRange,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue2(
+            bool,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue3(
+            FontSlantRange,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue4(
+            ciborium::Value,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue5(
+            ciborium::Value,
+        );
+        #[derive(serde::Deserialize)]
+        enum __CddlField {
+            #[serde(rename = "weight")] F0,
+            #[serde(rename = "width")] F1,
+            #[serde(rename = "italic")] F2,
+            #[serde(rename = "slant")] F3,
+            #[serde(rename = "optical-size")] F4,
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum __CddlKey {
+            Field(__CddlField),
+            Entries5(String),
+        }
+        struct __CddlVisitor;
+        impl<'de> serde::de::Visitor<'de> for __CddlVisitor {
+            type Value = FontParameterCreatedFromVariableFontMap;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { f.write_str("a map") }
+            fn visit_map<__CddlMapAccess: serde::de::MapAccess<'de>>(self, mut map: __CddlMapAccess) -> Result<Self::Value, __CddlMapAccess::Error> {
+                let mut __f0 = None;
+                let mut __f1 = None;
+                let mut __f2 = None;
+                let mut __f3 = None;
+                let mut __f4 = None;
+                let mut __f5 = <std::collections::HashMap<String, ciborium::Value> as Default>::default();
+                while let Some(key) = map.next_key::<__CddlKey>()? {
+                    match key {
+                        __CddlKey::Field(__CddlField::F0) => {
+                            if __f0.is_some() { return Err(serde::de::Error::duplicate_field("weight")); }
+                            __f0 = Some(map.next_value::<__CddlValue0>()?.0);
+                        }
+                        __CddlKey::Field(__CddlField::F1) => {
+                            if __f1.is_some() { return Err(serde::de::Error::duplicate_field("width")); }
+                            __f1 = Some(map.next_value::<__CddlValue1>()?.0);
+                        }
+                        __CddlKey::Field(__CddlField::F2) => {
+                            if __f2.is_some() { return Err(serde::de::Error::duplicate_field("italic")); }
+                            __f2 = Some(map.next_value::<__CddlValue2>()?.0);
+                        }
+                        __CddlKey::Field(__CddlField::F3) => {
+                            if __f3.is_some() { return Err(serde::de::Error::duplicate_field("slant")); }
+                            __f3 = Some(map.next_value::<__CddlValue3>()?.0);
+                        }
+                        __CddlKey::Field(__CddlField::F4) => {
+                            if __f4.is_some() { return Err(serde::de::Error::duplicate_field("optical-size")); }
+                            __f4 = Some(map.next_value::<__CddlValue4>()?.0);
+                        }
+                        __CddlKey::Entries5(k) => { __f5.insert(k, map.next_value::<__CddlValue5>()?.0); }
+                    }
+                }
+                Ok(FontParameterCreatedFromVariableFontMap {
+                    weight: __f0,
+                    width: __f1,
+                    italic: __f2,
+                    slant: __f3,
+                    optical_size: __f4,
+                    entries: __f5,
+                })
+            }
+        }
+        d.deserialize_map(__CddlVisitor)
+    }
 }
 
 /// Assertion data for font.info assertion.
@@ -1575,7 +2377,7 @@ pub struct FontInfoMap {
 }
 
 /// Font Formats
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum FontFormatChoice {
     /// Font Formats
     TrueType,
@@ -1617,7 +2419,7 @@ impl<'de> serde::Deserialize<'de> for FontFormatChoice {
 pub type FontCopyrightYearRange = u64;
 
 /// Font weight class descriptors
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum FontWeightClass {
     /// Font weight class descriptors
     Microline,
@@ -1722,7 +2524,7 @@ impl<'de> serde::Deserialize<'de> for FontWeightClass {
 }
 
 /// The font style
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum FontStyle {
     /// The font style
     Normal,
@@ -1997,7 +2799,7 @@ pub struct IngredientMapV3 {
 pub type FormatString = String;
 
 /// Choices that describe the reason for how the ingredient is related to the asset
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum RelationChoice {
     /// Choices that describe the reason for how the ingredient is related to the asset
     ParentOf,
@@ -2038,23 +2840,99 @@ impl<'de> serde::Deserialize<'de> for RelationChoice {
     }
 }
 
-#[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
+#[derive(Clone, Debug, serde::Serialize)]
 pub struct LivevideoSegmentMap {
     /// monotonically increasing sequence number for each segment
-    pub entries: std::collections::HashMap<String, u64>,
+    #[serde(rename = "sequenceNumber")]
+    pub sequence_number: u64,
     /// A unique "streamId" identifying the live video stream
-    pub entries_1: std::collections::HashMap<String, String>,
+    #[serde(rename = "streamId")]
+    pub stream_id: String,
     /// method used to ensure continuity between segments
-    pub entries_2: std::collections::HashMap<String, String>,
+    #[serde(rename = "continuityMethod")]
+    pub continuity_method: String,
     /// additional fields as needed
-    pub entries_3: std::collections::HashMap<String, ciborium::Value>,
+    #[serde(flatten)]
+    pub entries: std::collections::HashMap<String, ciborium::Value>,
+}
+impl<'de> serde::Deserialize<'de> for LivevideoSegmentMap {
+    fn deserialize<__CddlDeserializer: serde::Deserializer<'de>>(d: __CddlDeserializer) -> Result<Self, __CddlDeserializer::Error> {
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue0(
+            u64,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue1(
+            String,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue2(
+            String,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue3(
+            ciborium::Value,
+        );
+        #[derive(serde::Deserialize)]
+        enum __CddlField {
+            #[serde(rename = "sequenceNumber")] F0,
+            #[serde(rename = "streamId")] F1,
+            #[serde(rename = "continuityMethod")] F2,
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum __CddlKey {
+            Field(__CddlField),
+            Entries3(String),
+        }
+        struct __CddlVisitor;
+        impl<'de> serde::de::Visitor<'de> for __CddlVisitor {
+            type Value = LivevideoSegmentMap;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { f.write_str("a map") }
+            fn visit_map<__CddlMapAccess: serde::de::MapAccess<'de>>(self, mut map: __CddlMapAccess) -> Result<Self::Value, __CddlMapAccess::Error> {
+                let mut __f0 = None;
+                let mut __f1 = None;
+                let mut __f2 = None;
+                let mut __f3 = <std::collections::HashMap<String, ciborium::Value> as Default>::default();
+                while let Some(key) = map.next_key::<__CddlKey>()? {
+                    match key {
+                        __CddlKey::Field(__CddlField::F0) => {
+                            if __f0.is_some() { return Err(serde::de::Error::duplicate_field("sequenceNumber")); }
+                            __f0 = Some(map.next_value::<__CddlValue0>()?.0);
+                        }
+                        __CddlKey::Field(__CddlField::F1) => {
+                            if __f1.is_some() { return Err(serde::de::Error::duplicate_field("streamId")); }
+                            __f1 = Some(map.next_value::<__CddlValue1>()?.0);
+                        }
+                        __CddlKey::Field(__CddlField::F2) => {
+                            if __f2.is_some() { return Err(serde::de::Error::duplicate_field("continuityMethod")); }
+                            __f2 = Some(map.next_value::<__CddlValue2>()?.0);
+                        }
+                        __CddlKey::Entries3(k) => { __f3.insert(k, map.next_value::<__CddlValue3>()?.0); }
+                    }
+                }
+                Ok(LivevideoSegmentMap {
+                    sequence_number: __f0.ok_or_else(|| serde::de::Error::missing_field("sequenceNumber"))?,
+                    stream_id: __f1.ok_or_else(|| serde::de::Error::missing_field("streamId"))?,
+                    continuity_method: __f2.ok_or_else(|| serde::de::Error::missing_field("continuityMethod"))?,
+                    entries: __f3,
+                })
+            }
+        }
+        d.deserialize_map(__CddlVisitor)
+    }
 }
 
 /// when continuityMethod == c2pa.manifestId, additional fields include:
 #[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
 pub struct LivevideoSegmentMapManifestId {
     /// <<manifest-identifier>> of the previous segment's C2PA Manifest
-    pub entries: std::collections::HashMap<String, String>,
+    #[serde(rename = "previousManifestId")]
+    pub previous_manifest_id: String,
 }
 
 pub type MaxTstrLength = u64;
@@ -2079,10 +2957,22 @@ pub struct ByteRangeLocator {
 /// An XPath to the BMFF box of the part
 #[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
 pub struct LocatorMap {
-    #[serde(rename = "byte-range-locator")]
-    pub byte_range_locator: ByteRangeLocator,
-    #[serde(rename = "bmffBox")]
-    pub bmff_box: String,
+    #[serde(deserialize_with = "__cddl_group_LocatorMap_locator_map_group1")]
+    #[serde(flatten)]
+    pub locator_map_group1: LocatorMapGroup1,
+}
+#[allow(non_snake_case)]
+fn __cddl_group_LocatorMap_locator_map_group1<'de, D: serde::Deserializer<'de>>(d: D) -> Result<LocatorMapGroup1, D::Error> {
+    struct Routed<D>(D);
+    impl<'de, D: serde::Deserializer<'de>> serde::Deserializer<'de> for Routed<D> {
+        type Error = D::Error;
+        fn deserialize_any<V: serde::de::Visitor<'de>>(self, visitor: V) -> Result<V::Value, Self::Error> {
+            self.0.deserialize_struct("CDDL group choice", &["bmffBox", "byteOffset", "length"], visitor)
+        }
+        fn is_human_readable(&self) -> bool { self.0.is_human_readable() }
+        serde::forward_to_deserialize_any! { bool i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 char str string bytes byte_buf option unit unit_struct newtype_struct seq tuple tuple_struct map struct enum identifier ignored_any }
+    }
+    <LocatorMapGroup1 as serde::Deserialize>::deserialize(Routed(d))
 }
 
 #[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
@@ -2132,7 +3022,7 @@ pub struct RegionMap {
 }
 
 /// a range identified by physical area
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum RangeChoice {
     /// a range identified by physical area
     Spatial,
@@ -2214,7 +3104,7 @@ pub struct CoordinateMap {
 }
 
 /// a rectangular shape
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum ShapeChoice {
     /// a rectangular shape
     Rectangle,
@@ -2374,7 +3264,7 @@ pub struct ItemMap {
 }
 
 /// These values of role-choice are deprecated
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum RoleChoice {
     /// These values of role-choice are deprecated
     /// arbitrary area worth identifying
@@ -2454,21 +3344,27 @@ impl<'de> serde::Deserialize<'de> for RoleChoice {
 #[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
 pub struct SessionKeysData {
     /// one or more session keys
-    pub entries: std::collections::HashMap<String, Vec<SessionKey>>,
+    pub keys: Vec<SessionKey>,
 }
 
+#[serde_with::serde_as]
 #[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
 pub struct SessionKey {
     /// session key used to sign the `verifiable-segment-info-map`, note: semantics need to require kid in COSE_Key
-    pub entries: std::collections::HashMap<String, CoseKey>,
+    pub key: CoseKey,
     /// minimum sequence number that can be signed with this key
-    pub entries_1: std::collections::HashMap<String, u64>,
+    #[serde(rename = "minSequenceNumber")]
+    pub min_sequence_number: u64,
     /// CBOR tag 0 (RFC 3339 date-time)
-    pub entries_2: std::collections::HashMap<String, String>,
+    #[serde_as(as = "__cddl_tag_helpers::Tagged<0, serde_with::Same>")]
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
     /// seconds from createdAt, key is valid for this period between createdAt and createdAt + validityPeriod
-    pub entries_3: std::collections::HashMap<String, u64>,
+    #[serde(rename = "validityPeriod")]
+    pub validity_period: u64,
     /// A signature of the Signer's end-entity certificate, using the session key `key`, enabling verification that the session key is associated with this Signer
-    pub entries_4: std::collections::HashMap<String, CoseSign1>,
+    #[serde(rename = "signerBinding")]
+    pub signer_binding: CoseSign1,
 }
 
 /// The data structure used to store one or more soft bindings across some or all of the asset's content
@@ -2535,7 +3431,7 @@ pub struct SoftBindingTimespanMap {
     pub end: u64,
 }
 
-#[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
+#[derive(Clone, Debug, serde::Serialize)]
 pub struct SoftBindingMetadataMap {
     /// Additional description of the implementation or author of the binding or the algorithm
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2547,22 +3443,128 @@ pub struct SoftBindingMetadataMap {
     #[serde(rename = "informationalUrl")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub informational_url: Option<String>,
+    #[serde(flatten)]
     pub entries: std::collections::HashMap<String, ciborium::Value>,
+}
+impl<'de> serde::Deserialize<'de> for SoftBindingMetadataMap {
+    fn deserialize<__CddlDeserializer: serde::Deserializer<'de>>(d: __CddlDeserializer) -> Result<Self, __CddlDeserializer::Error> {
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue0(
+            String,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue1(
+            String,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue2(
+            String,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue3(
+            ciborium::Value,
+        );
+        #[derive(serde::Deserialize)]
+        enum __CddlField {
+            #[serde(rename = "description")] F0,
+            #[serde(rename = "contact")] F1,
+            #[serde(rename = "informationalUrl")] F2,
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum __CddlKey {
+            Field(__CddlField),
+            Entries3(String),
+        }
+        struct __CddlVisitor;
+        impl<'de> serde::de::Visitor<'de> for __CddlVisitor {
+            type Value = SoftBindingMetadataMap;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { f.write_str("a map") }
+            fn visit_map<__CddlMapAccess: serde::de::MapAccess<'de>>(self, mut map: __CddlMapAccess) -> Result<Self::Value, __CddlMapAccess::Error> {
+                let mut __f0 = None;
+                let mut __f1 = None;
+                let mut __f2 = None;
+                let mut __f3 = <std::collections::HashMap<String, ciborium::Value> as Default>::default();
+                while let Some(key) = map.next_key::<__CddlKey>()? {
+                    match key {
+                        __CddlKey::Field(__CddlField::F0) => {
+                            if __f0.is_some() { return Err(serde::de::Error::duplicate_field("description")); }
+                            __f0 = Some(map.next_value::<__CddlValue0>()?.0);
+                        }
+                        __CddlKey::Field(__CddlField::F1) => {
+                            if __f1.is_some() { return Err(serde::de::Error::duplicate_field("contact")); }
+                            __f1 = Some(map.next_value::<__CddlValue1>()?.0);
+                        }
+                        __CddlKey::Field(__CddlField::F2) => {
+                            if __f2.is_some() { return Err(serde::de::Error::duplicate_field("informationalUrl")); }
+                            __f2 = Some(map.next_value::<__CddlValue2>()?.0);
+                        }
+                        __CddlKey::Entries3(k) => { __f3.insert(k, map.next_value::<__CddlValue3>()?.0); }
+                    }
+                }
+                Ok(SoftBindingMetadataMap {
+                    description: __f0,
+                    contact: __f1,
+                    informational_url: __f2,
+                    entries: __f3,
+                })
+            }
+        }
+        d.deserialize_map(__CddlVisitor)
+    }
 }
 
 /// The data structures used to store an array of
 /// manifest URNs to time-stamp "blobs"
 #[serde_with::serde_as]
-#[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
+#[derive(Clone, Debug, serde::Serialize)]
 pub struct TimeStampMap {
+    #[serde(flatten)]
     #[serde_as(as = "std::collections::HashMap<_, serde_with::Bytes>")]
     pub entries: std::collections::HashMap<TimeStampEntry, Vec<u8>>,
+}
+impl<'de> serde::Deserialize<'de> for TimeStampMap {
+    fn deserialize<__CddlDeserializer: serde::Deserializer<'de>>(d: __CddlDeserializer) -> Result<Self, __CddlDeserializer::Error> {
+        #[serde_with::serde_as]
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue0(
+            #[serde_as(as = "serde_with::Bytes")]
+            Vec<u8>,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum __CddlKey {
+            Entries0(TimeStampEntry),
+        }
+        struct __CddlVisitor;
+        impl<'de> serde::de::Visitor<'de> for __CddlVisitor {
+            type Value = TimeStampMap;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { f.write_str("a map") }
+            fn visit_map<__CddlMapAccess: serde::de::MapAccess<'de>>(self, mut map: __CddlMapAccess) -> Result<Self::Value, __CddlMapAccess::Error> {
+                let mut __f0 = <std::collections::HashMap<TimeStampEntry, Vec<u8>> as Default>::default();
+                while let Some(key) = map.next_key::<__CddlKey>()? {
+                    match key {
+                        __CddlKey::Entries0(k) => { __f0.insert(k, map.next_value::<__CddlValue0>()?.0); }
+                    }
+                }
+                Ok(TimeStampMap {
+                    entries: __f0,
+                })
+            }
+        }
+        d.deserialize_map(__CddlVisitor)
+    }
 }
 
 pub type TimeStampEntry = String;
 
 /// Possible values
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum TrainingMiningChoice {
     /// Possible values
     Allowed,
@@ -2613,7 +3615,7 @@ pub struct TrainingMiningMapEntry {
     pub constraint_info: Option<String>,
 }
 
-#[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
+#[derive(Clone, Debug, serde::Serialize)]
 pub struct TrainingMiningMap {
     #[serde(rename = "c2pa.data_mining")]
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2628,10 +3630,106 @@ pub struct TrainingMiningMap {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub c2pa_ai_generative_training: Option<TrainingMiningMapEntry>,
     /// allow for any other custom use case
+    #[serde(flatten)]
     pub entries: std::collections::HashMap<String, ciborium::Value>,
     /// additional information about the assertion
     #[serde(skip_serializing_if = "Option::is_none")]
     pub metadata: Option<AssertionMetadataMap>,
+}
+impl<'de> serde::Deserialize<'de> for TrainingMiningMap {
+    fn deserialize<__CddlDeserializer: serde::Deserializer<'de>>(d: __CddlDeserializer) -> Result<Self, __CddlDeserializer::Error> {
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue0(
+            TrainingMiningMapEntry,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue1(
+            TrainingMiningMapEntry,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue2(
+            TrainingMiningMapEntry,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue3(
+            TrainingMiningMapEntry,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue4(
+            ciborium::Value,
+        );
+        #[derive(serde::Deserialize)]
+        #[serde(transparent)]
+        struct __CddlValue5(
+            AssertionMetadataMap,
+        );
+        #[derive(serde::Deserialize)]
+        enum __CddlField {
+            #[serde(rename = "c2pa.data_mining")] F0,
+            #[serde(rename = "c2pa.ai_inference")] F1,
+            #[serde(rename = "c2pa.ai_training")] F2,
+            #[serde(rename = "c2pa.ai_generative_training")] F3,
+            #[serde(rename = "metadata")] F5,
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum __CddlKey {
+            Field(__CddlField),
+            Entries4(String),
+        }
+        struct __CddlVisitor;
+        impl<'de> serde::de::Visitor<'de> for __CddlVisitor {
+            type Value = TrainingMiningMap;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { f.write_str("a map") }
+            fn visit_map<__CddlMapAccess: serde::de::MapAccess<'de>>(self, mut map: __CddlMapAccess) -> Result<Self::Value, __CddlMapAccess::Error> {
+                let mut __f0 = None;
+                let mut __f1 = None;
+                let mut __f2 = None;
+                let mut __f3 = None;
+                let mut __f4 = <std::collections::HashMap<String, ciborium::Value> as Default>::default();
+                let mut __f5 = None;
+                while let Some(key) = map.next_key::<__CddlKey>()? {
+                    match key {
+                        __CddlKey::Field(__CddlField::F0) => {
+                            if __f0.is_some() { return Err(serde::de::Error::duplicate_field("c2pa.data_mining")); }
+                            __f0 = Some(map.next_value::<__CddlValue0>()?.0);
+                        }
+                        __CddlKey::Field(__CddlField::F1) => {
+                            if __f1.is_some() { return Err(serde::de::Error::duplicate_field("c2pa.ai_inference")); }
+                            __f1 = Some(map.next_value::<__CddlValue1>()?.0);
+                        }
+                        __CddlKey::Field(__CddlField::F2) => {
+                            if __f2.is_some() { return Err(serde::de::Error::duplicate_field("c2pa.ai_training")); }
+                            __f2 = Some(map.next_value::<__CddlValue2>()?.0);
+                        }
+                        __CddlKey::Field(__CddlField::F3) => {
+                            if __f3.is_some() { return Err(serde::de::Error::duplicate_field("c2pa.ai_generative_training")); }
+                            __f3 = Some(map.next_value::<__CddlValue3>()?.0);
+                        }
+                        __CddlKey::Entries4(k) => { __f4.insert(k, map.next_value::<__CddlValue4>()?.0); }
+                        __CddlKey::Field(__CddlField::F5) => {
+                            if __f5.is_some() { return Err(serde::de::Error::duplicate_field("metadata")); }
+                            __f5 = Some(map.next_value::<__CddlValue5>()?.0);
+                        }
+                    }
+                }
+                Ok(TrainingMiningMap {
+                    c2pa_data_mining: __f0,
+                    c2pa_ai_inference: __f1,
+                    c2pa_ai_training: __f2,
+                    c2pa_ai_generative_training: __f3,
+                    entries: __f4,
+                    metadata: __f5,
+                })
+            }
+        }
+        d.deserialize_map(__CddlVisitor)
+    }
 }
 
 /// CBOR version of tstContainer and related structures based on JSON schema at
@@ -2669,240 +3767,607 @@ pub struct UnhashedExtUriMap {
 }
 
 /// Success codes
-#[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
-#[serde(untagged)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum StatusCode {
     /// Success codes
-    #[serde(rename = "assertion.accessible")]
     AssertionAccessible,
-    #[serde(rename = "assertion.bmffHash.match")]
     AssertionBmffHashMatch,
-    #[serde(rename = "assertion.boxesHash.match")]
     AssertionBoxesHashMatch,
-    #[serde(rename = "assertion.collectionHash.match")]
     AssertionCollectionHashMatch,
-    #[serde(rename = "assertion.dataHash.match")]
     AssertionDataHashMatch,
-    #[serde(rename = "assertion.hashedURI.match")]
-    AssertionHashedURIMatch,
-    #[serde(rename = "assertion.alternativeContentRepresentation.match")]
+    AssertionHashedUriMatch,
     AssertionAlternativeContentRepresentationMatch,
-    #[serde(rename = "assertion.multiAssetHash.match")]
     AssertionMultiAssetHashMatch,
-    #[serde(rename = "claimSignature.insideValidity")]
     ClaimSignatureInsideValidity,
-    #[serde(rename = "claimSignature.validated")]
     ClaimSignatureValidated,
-    #[serde(rename = "ingredient.claimSignature.validated")]
     IngredientClaimSignatureValidated,
-    #[serde(rename = "ingredient.manifest.validated")]
     IngredientManifestValidated,
-    #[serde(rename = "signingCredential.ocsp.notRevoked")]
     SigningCredentialOcspNotRevoked,
-    #[serde(rename = "signingCredential.trusted")]
     SigningCredentialTrusted,
-    #[serde(rename = "timeStamp.trusted")]
     TimeStampTrusted,
-    #[serde(rename = "timeStamp.validated")]
     TimeStampValidated,
     /// Informational codes
-    #[serde(rename = "algorithm.deprecated")]
     AlgorithmDeprecated,
-    #[serde(rename = "assertion.bmffHash.additionalExclusionsPresent")]
     AssertionBmffHashAdditionalExclusionsPresent,
-    #[serde(rename = "assertion.boxesHash.additionalExclusionsPresent")]
     AssertionBoxesHashAdditionalExclusionsPresent,
-    #[serde(rename = "assertion.dataHash.additionalExclusionsPresent")]
     AssertionDataHashAdditionalExclusionsPresent,
-    #[serde(rename = "ingredient.unknownProvenance")]
     IngredientUnknownProvenance,
-    #[serde(rename = "signingCredential.ocsp.inaccessible")]
     SigningCredentialOcspInaccessible,
-    #[serde(rename = "signingCredential.ocsp.skipped")]
     SigningCredentialOcspSkipped,
-    #[serde(rename = "signingCredential.ocsp.unknown")]
     SigningCredentialOcspUnknown,
-    #[serde(rename = "timeOfSigning.insideValidity")]
     TimeOfSigningInsideValidity,
-    #[serde(rename = "timeOfSigning.outsideValidity")]
     TimeOfSigningOutsideValidity,
-    #[serde(rename = "timeStamp.credentialInvalid")]
     TimeStampCredentialInvalid,
-    #[serde(rename = "timeStamp.malformed")]
     TimeStampMalformed,
-    #[serde(rename = "timeStamp.mismatch")]
     TimeStampMismatch,
-    #[serde(rename = "timeStamp.outsideValidity")]
     TimeStampOutsideValidity,
-    #[serde(rename = "timeStamp.untrusted")]
     TimeStampUntrusted,
     /// Failure codes
-    #[serde(rename = "algorithm.unsupported")]
     AlgorithmUnsupported,
-    #[serde(rename = "assertion.action.ingredientMismatch")]
     AssertionActionIngredientMismatch,
-    #[serde(rename = "assertion.action.malformed")]
     AssertionActionMalformed,
-    #[serde(rename = "assertion.action.redacted")]
     AssertionActionRedacted,
-    #[serde(rename = "assertion.action.redactionMismatch")]
     AssertionActionRedactionMismatch,
-    #[serde(rename = "assertion.action.softBindingMissing")]
     AssertionActionSoftBindingMissing,
-    #[serde(rename = "assertion.bmffHash.malformed")]
     AssertionBmffHashMalformed,
-    #[serde(rename = "assertion.bmffHash.mismatch")]
     AssertionBmffHashMismatch,
-    #[serde(rename = "assertion.boxesHash.malformed")]
     AssertionBoxesHashMalformed,
-    #[serde(rename = "assertion.boxesHash.mismatch")]
     AssertionBoxesHashMismatch,
-    #[serde(rename = "assertion.boxesHash.unknownBox")]
     AssertionBoxesHashUnknownBox,
-    #[serde(rename = "assertion.cbor.invalid")]
     AssertionCborInvalid,
-    #[serde(rename = "assertion.cloud-data.actions")]
     AssertionCloudDataActions,
-    #[serde(rename = "assertion.cloud-data.hardBinding")]
     AssertionCloudDataHardBinding,
-    #[serde(rename = "assertion.cloud-data.malformed")]
     AssertionCloudDataMalformed,
-    #[serde(rename = "assertion.cloud-data.labelMismatch")]
     AssertionCloudDataLabelMismatch,
-    #[serde(rename = "assertion.collectionHash.incorrectFileCount")]
     AssertionCollectionHashIncorrectFileCount,
-    #[serde(rename = "assertion.collectionHash.invalidURI")]
-    AssertionCollectionHashInvalidURI,
-    #[serde(rename = "assertion.collectionHash.malformed")]
+    AssertionCollectionHashInvalidUri,
     AssertionCollectionHashMalformed,
-    #[serde(rename = "assertion.collectionHash.mismatch")]
     AssertionCollectionHashMismatch,
-    #[serde(rename = "assertion.dataHash.malformed")]
     AssertionDataHashMalformed,
-    #[serde(rename = "assertion.dataHash.mismatch")]
     AssertionDataHashMismatch,
-    #[serde(rename = "assertion.dataHash.redacted")]
     AssertionDataHashRedacted,
-    #[serde(rename = "assertion.external-reference.created")]
     AssertionExternalReferenceCreated,
-    #[serde(rename = "assertion.external-reference.hashMismatch")]
     AssertionExternalReferenceHashMismatch,
-    #[serde(rename = "assertion.external-reference.labelMismatch")]
     AssertionExternalReferenceLabelMismatch,
-    #[serde(rename = "assertion.external-reference.malformed")]
     AssertionExternalReferenceMalformed,
-    #[serde(rename = "assertion.hardBinding.redacted")]
     AssertionHardBindingRedacted,
-    #[serde(rename = "assertion.hashedURI.mismatch")]
-    AssertionHashedURIMismatch,
-    #[serde(rename = "assertion.inaccessible")]
+    AssertionHashedUriMismatch,
     AssertionInaccessible,
-    #[serde(rename = "assertion.ingredient.malformed")]
     AssertionIngredientMalformed,
-    #[serde(rename = "assertion.json.invalid")]
     AssertionJsonInvalid,
-    #[serde(rename = "assertion.missing")]
     AssertionMissing,
-    #[serde(rename = "assertion.alternativeContentRepresentation.malformed")]
     AssertionAlternativeContentRepresentationMalformed,
-    #[serde(rename = "assertion.alternativeContentRepresentation.hashMismatch")]
     AssertionAlternativeContentRepresentationHashMismatch,
-    #[serde(rename = "assertion.alternativeContentRepresentation.missing")]
     AssertionAlternativeContentRepresentationMissing,
-    #[serde(rename = "assertion.multiAssetHash.malformed")]
     AssertionMultiAssetHashMalformed,
-    #[serde(rename = "assertion.multiAssetHash.missingPart")]
     AssertionMultiAssetHashMissingPart,
-    #[serde(rename = "assertion.multiAssetHash.mismatch")]
     AssertionMultiAssetHashMismatch,
-    #[serde(rename = "assertion.multipleHardBindings")]
     AssertionMultipleHardBindings,
-    #[serde(rename = "assertion.notRedacted")]
     AssertionNotRedacted,
-    #[serde(rename = "assertion.outsideManifest")]
     AssertionOutsideManifest,
-    #[serde(rename = "assertion.selfRedacted")]
     AssertionSelfRedacted,
-    #[serde(rename = "assertion.timestamp.malformed")]
     AssertionTimestampMalformed,
-    #[serde(rename = "assertion.undeclared")]
     AssertionUndeclared,
-    #[serde(rename = "claim.cbor.invalid")]
     ClaimCborInvalid,
-    #[serde(rename = "claim.hardBindings.missing")]
     ClaimHardBindingsMissing,
-    #[serde(rename = "claim.malformed")]
     ClaimMalformed,
-    #[serde(rename = "claim.missing")]
     ClaimMissing,
-    #[serde(rename = "claim.multiple")]
     ClaimMultiple,
-    #[serde(rename = "claimSignature.missing")]
     ClaimSignatureMissing,
-    #[serde(rename = "claimSignature.mismatch")]
     ClaimSignatureMismatch,
-    #[serde(rename = "claimSignature.outsideValidity")]
     ClaimSignatureOutsideValidity,
-    #[serde(rename = "general.error")]
     GeneralError,
-    #[serde(rename = "hashedURI.missing")]
-    HashedURIMissing,
-    #[serde(rename = "hashedURI.mismatch")]
-    HashedURIMismatch,
-    #[serde(rename = "ingredient.claimSignature.missing")]
+    HashedUriMissing,
+    HashedUriMismatch,
     IngredientClaimSignatureMissing,
-    #[serde(rename = "ingredient.claimSignature.mismatch")]
     IngredientClaimSignatureMismatch,
-    #[serde(rename = "ingredient.manifest.missing")]
     IngredientManifestMissing,
-    #[serde(rename = "ingredient.manifest.mismatch")]
     IngredientManifestMismatch,
-    #[serde(rename = "livevideo.assertion.invalid")]
     LivevideoAssertionInvalid,
-    #[serde(rename = "livevideo.continuityMethod.invalid")]
     LivevideoContinuityMethodInvalid,
-    #[serde(rename = "livevideo.init.invalid")]
     LivevideoInitInvalid,
-    #[serde(rename = "livevideo.manifest.invalid")]
     LivevideoManifestInvalid,
-    #[serde(rename = "livevideo.segment.invalid")]
     LivevideoSegmentInvalid,
-    #[serde(rename = "livevideo.sessionkey.invalid")]
     LivevideoSessionkeyInvalid,
-    #[serde(rename = "manifest.compressed.invalid")]
     ManifestCompressedInvalid,
-    #[serde(rename = "manifest.html.multipleManifests")]
     ManifestHtmlMultipleManifests,
-    #[serde(rename = "manifest.inaccessible")]
     ManifestInaccessible,
-    #[serde(rename = "manifest.multipleParents")]
     ManifestMultipleParents,
-    #[serde(rename = "manifest.structuredText.emptyReference")]
     ManifestStructuredTextEmptyReference,
-    #[serde(rename = "manifest.structuredText.malformedReference")]
     ManifestStructuredTextMalformedReference,
-    #[serde(rename = "manifest.structuredText.multipleReferences")]
     ManifestStructuredTextMultipleReferences,
-    #[serde(rename = "manifest.structuredText.noManifest")]
     ManifestStructuredTextNoManifest,
-    #[serde(rename = "manifest.structuredText.noResolutionPath")]
     ManifestStructuredTextNoResolutionPath,
-    #[serde(rename = "manifest.timestamp.invalid")]
     ManifestTimestampInvalid,
-    #[serde(rename = "manifest.timestamp.wrongParents")]
     ManifestTimestampWrongParents,
-    #[serde(rename = "manifest.update.invalid")]
     ManifestUpdateInvalid,
-    #[serde(rename = "manifest.update.wrongParents")]
     ManifestUpdateWrongParents,
-    #[serde(rename = "signingCredential.invalid")]
     SigningCredentialInvalid,
-    #[serde(rename = "signingCredential.ocsp.revoked")]
     SigningCredentialOcspRevoked,
-    #[serde(rename = "signingCredential.untrusted")]
     SigningCredentialUntrusted,
     /// custom status codes
     Tstr(String),
+}
+impl serde::Serialize for StatusCode {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::AssertionAccessible => s.serialize_str("assertion.accessible"),
+            Self::AssertionBmffHashMatch => s.serialize_str("assertion.bmffHash.match"),
+            Self::AssertionBoxesHashMatch => s.serialize_str("assertion.boxesHash.match"),
+            Self::AssertionCollectionHashMatch => s.serialize_str("assertion.collectionHash.match"),
+            Self::AssertionDataHashMatch => s.serialize_str("assertion.dataHash.match"),
+            Self::AssertionHashedUriMatch => s.serialize_str("assertion.hashedURI.match"),
+            Self::AssertionAlternativeContentRepresentationMatch => s.serialize_str("assertion.alternativeContentRepresentation.match"),
+            Self::AssertionMultiAssetHashMatch => s.serialize_str("assertion.multiAssetHash.match"),
+            Self::ClaimSignatureInsideValidity => s.serialize_str("claimSignature.insideValidity"),
+            Self::ClaimSignatureValidated => s.serialize_str("claimSignature.validated"),
+            Self::IngredientClaimSignatureValidated => s.serialize_str("ingredient.claimSignature.validated"),
+            Self::IngredientManifestValidated => s.serialize_str("ingredient.manifest.validated"),
+            Self::SigningCredentialOcspNotRevoked => s.serialize_str("signingCredential.ocsp.notRevoked"),
+            Self::SigningCredentialTrusted => s.serialize_str("signingCredential.trusted"),
+            Self::TimeStampTrusted => s.serialize_str("timeStamp.trusted"),
+            Self::TimeStampValidated => s.serialize_str("timeStamp.validated"),
+            Self::AlgorithmDeprecated => s.serialize_str("algorithm.deprecated"),
+            Self::AssertionBmffHashAdditionalExclusionsPresent => s.serialize_str("assertion.bmffHash.additionalExclusionsPresent"),
+            Self::AssertionBoxesHashAdditionalExclusionsPresent => s.serialize_str("assertion.boxesHash.additionalExclusionsPresent"),
+            Self::AssertionDataHashAdditionalExclusionsPresent => s.serialize_str("assertion.dataHash.additionalExclusionsPresent"),
+            Self::IngredientUnknownProvenance => s.serialize_str("ingredient.unknownProvenance"),
+            Self::SigningCredentialOcspInaccessible => s.serialize_str("signingCredential.ocsp.inaccessible"),
+            Self::SigningCredentialOcspSkipped => s.serialize_str("signingCredential.ocsp.skipped"),
+            Self::SigningCredentialOcspUnknown => s.serialize_str("signingCredential.ocsp.unknown"),
+            Self::TimeOfSigningInsideValidity => s.serialize_str("timeOfSigning.insideValidity"),
+            Self::TimeOfSigningOutsideValidity => s.serialize_str("timeOfSigning.outsideValidity"),
+            Self::TimeStampCredentialInvalid => s.serialize_str("timeStamp.credentialInvalid"),
+            Self::TimeStampMalformed => s.serialize_str("timeStamp.malformed"),
+            Self::TimeStampMismatch => s.serialize_str("timeStamp.mismatch"),
+            Self::TimeStampOutsideValidity => s.serialize_str("timeStamp.outsideValidity"),
+            Self::TimeStampUntrusted => s.serialize_str("timeStamp.untrusted"),
+            Self::AlgorithmUnsupported => s.serialize_str("algorithm.unsupported"),
+            Self::AssertionActionIngredientMismatch => s.serialize_str("assertion.action.ingredientMismatch"),
+            Self::AssertionActionMalformed => s.serialize_str("assertion.action.malformed"),
+            Self::AssertionActionRedacted => s.serialize_str("assertion.action.redacted"),
+            Self::AssertionActionRedactionMismatch => s.serialize_str("assertion.action.redactionMismatch"),
+            Self::AssertionActionSoftBindingMissing => s.serialize_str("assertion.action.softBindingMissing"),
+            Self::AssertionBmffHashMalformed => s.serialize_str("assertion.bmffHash.malformed"),
+            Self::AssertionBmffHashMismatch => s.serialize_str("assertion.bmffHash.mismatch"),
+            Self::AssertionBoxesHashMalformed => s.serialize_str("assertion.boxesHash.malformed"),
+            Self::AssertionBoxesHashMismatch => s.serialize_str("assertion.boxesHash.mismatch"),
+            Self::AssertionBoxesHashUnknownBox => s.serialize_str("assertion.boxesHash.unknownBox"),
+            Self::AssertionCborInvalid => s.serialize_str("assertion.cbor.invalid"),
+            Self::AssertionCloudDataActions => s.serialize_str("assertion.cloud-data.actions"),
+            Self::AssertionCloudDataHardBinding => s.serialize_str("assertion.cloud-data.hardBinding"),
+            Self::AssertionCloudDataMalformed => s.serialize_str("assertion.cloud-data.malformed"),
+            Self::AssertionCloudDataLabelMismatch => s.serialize_str("assertion.cloud-data.labelMismatch"),
+            Self::AssertionCollectionHashIncorrectFileCount => s.serialize_str("assertion.collectionHash.incorrectFileCount"),
+            Self::AssertionCollectionHashInvalidUri => s.serialize_str("assertion.collectionHash.invalidURI"),
+            Self::AssertionCollectionHashMalformed => s.serialize_str("assertion.collectionHash.malformed"),
+            Self::AssertionCollectionHashMismatch => s.serialize_str("assertion.collectionHash.mismatch"),
+            Self::AssertionDataHashMalformed => s.serialize_str("assertion.dataHash.malformed"),
+            Self::AssertionDataHashMismatch => s.serialize_str("assertion.dataHash.mismatch"),
+            Self::AssertionDataHashRedacted => s.serialize_str("assertion.dataHash.redacted"),
+            Self::AssertionExternalReferenceCreated => s.serialize_str("assertion.external-reference.created"),
+            Self::AssertionExternalReferenceHashMismatch => s.serialize_str("assertion.external-reference.hashMismatch"),
+            Self::AssertionExternalReferenceLabelMismatch => s.serialize_str("assertion.external-reference.labelMismatch"),
+            Self::AssertionExternalReferenceMalformed => s.serialize_str("assertion.external-reference.malformed"),
+            Self::AssertionHardBindingRedacted => s.serialize_str("assertion.hardBinding.redacted"),
+            Self::AssertionHashedUriMismatch => s.serialize_str("assertion.hashedURI.mismatch"),
+            Self::AssertionInaccessible => s.serialize_str("assertion.inaccessible"),
+            Self::AssertionIngredientMalformed => s.serialize_str("assertion.ingredient.malformed"),
+            Self::AssertionJsonInvalid => s.serialize_str("assertion.json.invalid"),
+            Self::AssertionMissing => s.serialize_str("assertion.missing"),
+            Self::AssertionAlternativeContentRepresentationMalformed => s.serialize_str("assertion.alternativeContentRepresentation.malformed"),
+            Self::AssertionAlternativeContentRepresentationHashMismatch => s.serialize_str("assertion.alternativeContentRepresentation.hashMismatch"),
+            Self::AssertionAlternativeContentRepresentationMissing => s.serialize_str("assertion.alternativeContentRepresentation.missing"),
+            Self::AssertionMultiAssetHashMalformed => s.serialize_str("assertion.multiAssetHash.malformed"),
+            Self::AssertionMultiAssetHashMissingPart => s.serialize_str("assertion.multiAssetHash.missingPart"),
+            Self::AssertionMultiAssetHashMismatch => s.serialize_str("assertion.multiAssetHash.mismatch"),
+            Self::AssertionMultipleHardBindings => s.serialize_str("assertion.multipleHardBindings"),
+            Self::AssertionNotRedacted => s.serialize_str("assertion.notRedacted"),
+            Self::AssertionOutsideManifest => s.serialize_str("assertion.outsideManifest"),
+            Self::AssertionSelfRedacted => s.serialize_str("assertion.selfRedacted"),
+            Self::AssertionTimestampMalformed => s.serialize_str("assertion.timestamp.malformed"),
+            Self::AssertionUndeclared => s.serialize_str("assertion.undeclared"),
+            Self::ClaimCborInvalid => s.serialize_str("claim.cbor.invalid"),
+            Self::ClaimHardBindingsMissing => s.serialize_str("claim.hardBindings.missing"),
+            Self::ClaimMalformed => s.serialize_str("claim.malformed"),
+            Self::ClaimMissing => s.serialize_str("claim.missing"),
+            Self::ClaimMultiple => s.serialize_str("claim.multiple"),
+            Self::ClaimSignatureMissing => s.serialize_str("claimSignature.missing"),
+            Self::ClaimSignatureMismatch => s.serialize_str("claimSignature.mismatch"),
+            Self::ClaimSignatureOutsideValidity => s.serialize_str("claimSignature.outsideValidity"),
+            Self::GeneralError => s.serialize_str("general.error"),
+            Self::HashedUriMissing => s.serialize_str("hashedURI.missing"),
+            Self::HashedUriMismatch => s.serialize_str("hashedURI.mismatch"),
+            Self::IngredientClaimSignatureMissing => s.serialize_str("ingredient.claimSignature.missing"),
+            Self::IngredientClaimSignatureMismatch => s.serialize_str("ingredient.claimSignature.mismatch"),
+            Self::IngredientManifestMissing => s.serialize_str("ingredient.manifest.missing"),
+            Self::IngredientManifestMismatch => s.serialize_str("ingredient.manifest.mismatch"),
+            Self::LivevideoAssertionInvalid => s.serialize_str("livevideo.assertion.invalid"),
+            Self::LivevideoContinuityMethodInvalid => s.serialize_str("livevideo.continuityMethod.invalid"),
+            Self::LivevideoInitInvalid => s.serialize_str("livevideo.init.invalid"),
+            Self::LivevideoManifestInvalid => s.serialize_str("livevideo.manifest.invalid"),
+            Self::LivevideoSegmentInvalid => s.serialize_str("livevideo.segment.invalid"),
+            Self::LivevideoSessionkeyInvalid => s.serialize_str("livevideo.sessionkey.invalid"),
+            Self::ManifestCompressedInvalid => s.serialize_str("manifest.compressed.invalid"),
+            Self::ManifestHtmlMultipleManifests => s.serialize_str("manifest.html.multipleManifests"),
+            Self::ManifestInaccessible => s.serialize_str("manifest.inaccessible"),
+            Self::ManifestMultipleParents => s.serialize_str("manifest.multipleParents"),
+            Self::ManifestStructuredTextEmptyReference => s.serialize_str("manifest.structuredText.emptyReference"),
+            Self::ManifestStructuredTextMalformedReference => s.serialize_str("manifest.structuredText.malformedReference"),
+            Self::ManifestStructuredTextMultipleReferences => s.serialize_str("manifest.structuredText.multipleReferences"),
+            Self::ManifestStructuredTextNoManifest => s.serialize_str("manifest.structuredText.noManifest"),
+            Self::ManifestStructuredTextNoResolutionPath => s.serialize_str("manifest.structuredText.noResolutionPath"),
+            Self::ManifestTimestampInvalid => s.serialize_str("manifest.timestamp.invalid"),
+            Self::ManifestTimestampWrongParents => s.serialize_str("manifest.timestamp.wrongParents"),
+            Self::ManifestUpdateInvalid => s.serialize_str("manifest.update.invalid"),
+            Self::ManifestUpdateWrongParents => s.serialize_str("manifest.update.wrongParents"),
+            Self::SigningCredentialInvalid => s.serialize_str("signingCredential.invalid"),
+            Self::SigningCredentialOcspRevoked => s.serialize_str("signingCredential.ocsp.revoked"),
+            Self::SigningCredentialUntrusted => s.serialize_str("signingCredential.untrusted"),
+            Self::Tstr(v) => serde::Serialize::serialize(v, s),
+        }
+    }
+}
+impl<'de> serde::Deserialize<'de> for StatusCode {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        enum __CddlLiterals {
+            AssertionAccessible,
+            AssertionBmffHashMatch,
+            AssertionBoxesHashMatch,
+            AssertionCollectionHashMatch,
+            AssertionDataHashMatch,
+            AssertionHashedUriMatch,
+            AssertionAlternativeContentRepresentationMatch,
+            AssertionMultiAssetHashMatch,
+            ClaimSignatureInsideValidity,
+            ClaimSignatureValidated,
+            IngredientClaimSignatureValidated,
+            IngredientManifestValidated,
+            SigningCredentialOcspNotRevoked,
+            SigningCredentialTrusted,
+            TimeStampTrusted,
+            TimeStampValidated,
+            AlgorithmDeprecated,
+            AssertionBmffHashAdditionalExclusionsPresent,
+            AssertionBoxesHashAdditionalExclusionsPresent,
+            AssertionDataHashAdditionalExclusionsPresent,
+            IngredientUnknownProvenance,
+            SigningCredentialOcspInaccessible,
+            SigningCredentialOcspSkipped,
+            SigningCredentialOcspUnknown,
+            TimeOfSigningInsideValidity,
+            TimeOfSigningOutsideValidity,
+            TimeStampCredentialInvalid,
+            TimeStampMalformed,
+            TimeStampMismatch,
+            TimeStampOutsideValidity,
+            TimeStampUntrusted,
+            AlgorithmUnsupported,
+            AssertionActionIngredientMismatch,
+            AssertionActionMalformed,
+            AssertionActionRedacted,
+            AssertionActionRedactionMismatch,
+            AssertionActionSoftBindingMissing,
+            AssertionBmffHashMalformed,
+            AssertionBmffHashMismatch,
+            AssertionBoxesHashMalformed,
+            AssertionBoxesHashMismatch,
+            AssertionBoxesHashUnknownBox,
+            AssertionCborInvalid,
+            AssertionCloudDataActions,
+            AssertionCloudDataHardBinding,
+            AssertionCloudDataMalformed,
+            AssertionCloudDataLabelMismatch,
+            AssertionCollectionHashIncorrectFileCount,
+            AssertionCollectionHashInvalidUri,
+            AssertionCollectionHashMalformed,
+            AssertionCollectionHashMismatch,
+            AssertionDataHashMalformed,
+            AssertionDataHashMismatch,
+            AssertionDataHashRedacted,
+            AssertionExternalReferenceCreated,
+            AssertionExternalReferenceHashMismatch,
+            AssertionExternalReferenceLabelMismatch,
+            AssertionExternalReferenceMalformed,
+            AssertionHardBindingRedacted,
+            AssertionHashedUriMismatch,
+            AssertionInaccessible,
+            AssertionIngredientMalformed,
+            AssertionJsonInvalid,
+            AssertionMissing,
+            AssertionAlternativeContentRepresentationMalformed,
+            AssertionAlternativeContentRepresentationHashMismatch,
+            AssertionAlternativeContentRepresentationMissing,
+            AssertionMultiAssetHashMalformed,
+            AssertionMultiAssetHashMissingPart,
+            AssertionMultiAssetHashMismatch,
+            AssertionMultipleHardBindings,
+            AssertionNotRedacted,
+            AssertionOutsideManifest,
+            AssertionSelfRedacted,
+            AssertionTimestampMalformed,
+            AssertionUndeclared,
+            ClaimCborInvalid,
+            ClaimHardBindingsMissing,
+            ClaimMalformed,
+            ClaimMissing,
+            ClaimMultiple,
+            ClaimSignatureMissing,
+            ClaimSignatureMismatch,
+            ClaimSignatureOutsideValidity,
+            GeneralError,
+            HashedUriMissing,
+            HashedUriMismatch,
+            IngredientClaimSignatureMissing,
+            IngredientClaimSignatureMismatch,
+            IngredientManifestMissing,
+            IngredientManifestMismatch,
+            LivevideoAssertionInvalid,
+            LivevideoContinuityMethodInvalid,
+            LivevideoInitInvalid,
+            LivevideoManifestInvalid,
+            LivevideoSegmentInvalid,
+            LivevideoSessionkeyInvalid,
+            ManifestCompressedInvalid,
+            ManifestHtmlMultipleManifests,
+            ManifestInaccessible,
+            ManifestMultipleParents,
+            ManifestStructuredTextEmptyReference,
+            ManifestStructuredTextMalformedReference,
+            ManifestStructuredTextMultipleReferences,
+            ManifestStructuredTextNoManifest,
+            ManifestStructuredTextNoResolutionPath,
+            ManifestTimestampInvalid,
+            ManifestTimestampWrongParents,
+            ManifestUpdateInvalid,
+            ManifestUpdateWrongParents,
+            SigningCredentialInvalid,
+            SigningCredentialOcspRevoked,
+            SigningCredentialUntrusted,
+        }
+        impl<'de> serde::Deserialize<'de> for __CddlLiterals {
+            fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                Ok(match <String as serde::Deserialize>::deserialize(d)?.as_str() {
+                    "assertion.accessible" => Self::AssertionAccessible,
+                    "assertion.bmffHash.match" => Self::AssertionBmffHashMatch,
+                    "assertion.boxesHash.match" => Self::AssertionBoxesHashMatch,
+                    "assertion.collectionHash.match" => Self::AssertionCollectionHashMatch,
+                    "assertion.dataHash.match" => Self::AssertionDataHashMatch,
+                    "assertion.hashedURI.match" => Self::AssertionHashedUriMatch,
+                    "assertion.alternativeContentRepresentation.match" => Self::AssertionAlternativeContentRepresentationMatch,
+                    "assertion.multiAssetHash.match" => Self::AssertionMultiAssetHashMatch,
+                    "claimSignature.insideValidity" => Self::ClaimSignatureInsideValidity,
+                    "claimSignature.validated" => Self::ClaimSignatureValidated,
+                    "ingredient.claimSignature.validated" => Self::IngredientClaimSignatureValidated,
+                    "ingredient.manifest.validated" => Self::IngredientManifestValidated,
+                    "signingCredential.ocsp.notRevoked" => Self::SigningCredentialOcspNotRevoked,
+                    "signingCredential.trusted" => Self::SigningCredentialTrusted,
+                    "timeStamp.trusted" => Self::TimeStampTrusted,
+                    "timeStamp.validated" => Self::TimeStampValidated,
+                    "algorithm.deprecated" => Self::AlgorithmDeprecated,
+                    "assertion.bmffHash.additionalExclusionsPresent" => Self::AssertionBmffHashAdditionalExclusionsPresent,
+                    "assertion.boxesHash.additionalExclusionsPresent" => Self::AssertionBoxesHashAdditionalExclusionsPresent,
+                    "assertion.dataHash.additionalExclusionsPresent" => Self::AssertionDataHashAdditionalExclusionsPresent,
+                    "ingredient.unknownProvenance" => Self::IngredientUnknownProvenance,
+                    "signingCredential.ocsp.inaccessible" => Self::SigningCredentialOcspInaccessible,
+                    "signingCredential.ocsp.skipped" => Self::SigningCredentialOcspSkipped,
+                    "signingCredential.ocsp.unknown" => Self::SigningCredentialOcspUnknown,
+                    "timeOfSigning.insideValidity" => Self::TimeOfSigningInsideValidity,
+                    "timeOfSigning.outsideValidity" => Self::TimeOfSigningOutsideValidity,
+                    "timeStamp.credentialInvalid" => Self::TimeStampCredentialInvalid,
+                    "timeStamp.malformed" => Self::TimeStampMalformed,
+                    "timeStamp.mismatch" => Self::TimeStampMismatch,
+                    "timeStamp.outsideValidity" => Self::TimeStampOutsideValidity,
+                    "timeStamp.untrusted" => Self::TimeStampUntrusted,
+                    "algorithm.unsupported" => Self::AlgorithmUnsupported,
+                    "assertion.action.ingredientMismatch" => Self::AssertionActionIngredientMismatch,
+                    "assertion.action.malformed" => Self::AssertionActionMalformed,
+                    "assertion.action.redacted" => Self::AssertionActionRedacted,
+                    "assertion.action.redactionMismatch" => Self::AssertionActionRedactionMismatch,
+                    "assertion.action.softBindingMissing" => Self::AssertionActionSoftBindingMissing,
+                    "assertion.bmffHash.malformed" => Self::AssertionBmffHashMalformed,
+                    "assertion.bmffHash.mismatch" => Self::AssertionBmffHashMismatch,
+                    "assertion.boxesHash.malformed" => Self::AssertionBoxesHashMalformed,
+                    "assertion.boxesHash.mismatch" => Self::AssertionBoxesHashMismatch,
+                    "assertion.boxesHash.unknownBox" => Self::AssertionBoxesHashUnknownBox,
+                    "assertion.cbor.invalid" => Self::AssertionCborInvalid,
+                    "assertion.cloud-data.actions" => Self::AssertionCloudDataActions,
+                    "assertion.cloud-data.hardBinding" => Self::AssertionCloudDataHardBinding,
+                    "assertion.cloud-data.malformed" => Self::AssertionCloudDataMalformed,
+                    "assertion.cloud-data.labelMismatch" => Self::AssertionCloudDataLabelMismatch,
+                    "assertion.collectionHash.incorrectFileCount" => Self::AssertionCollectionHashIncorrectFileCount,
+                    "assertion.collectionHash.invalidURI" => Self::AssertionCollectionHashInvalidUri,
+                    "assertion.collectionHash.malformed" => Self::AssertionCollectionHashMalformed,
+                    "assertion.collectionHash.mismatch" => Self::AssertionCollectionHashMismatch,
+                    "assertion.dataHash.malformed" => Self::AssertionDataHashMalformed,
+                    "assertion.dataHash.mismatch" => Self::AssertionDataHashMismatch,
+                    "assertion.dataHash.redacted" => Self::AssertionDataHashRedacted,
+                    "assertion.external-reference.created" => Self::AssertionExternalReferenceCreated,
+                    "assertion.external-reference.hashMismatch" => Self::AssertionExternalReferenceHashMismatch,
+                    "assertion.external-reference.labelMismatch" => Self::AssertionExternalReferenceLabelMismatch,
+                    "assertion.external-reference.malformed" => Self::AssertionExternalReferenceMalformed,
+                    "assertion.hardBinding.redacted" => Self::AssertionHardBindingRedacted,
+                    "assertion.hashedURI.mismatch" => Self::AssertionHashedUriMismatch,
+                    "assertion.inaccessible" => Self::AssertionInaccessible,
+                    "assertion.ingredient.malformed" => Self::AssertionIngredientMalformed,
+                    "assertion.json.invalid" => Self::AssertionJsonInvalid,
+                    "assertion.missing" => Self::AssertionMissing,
+                    "assertion.alternativeContentRepresentation.malformed" => Self::AssertionAlternativeContentRepresentationMalformed,
+                    "assertion.alternativeContentRepresentation.hashMismatch" => Self::AssertionAlternativeContentRepresentationHashMismatch,
+                    "assertion.alternativeContentRepresentation.missing" => Self::AssertionAlternativeContentRepresentationMissing,
+                    "assertion.multiAssetHash.malformed" => Self::AssertionMultiAssetHashMalformed,
+                    "assertion.multiAssetHash.missingPart" => Self::AssertionMultiAssetHashMissingPart,
+                    "assertion.multiAssetHash.mismatch" => Self::AssertionMultiAssetHashMismatch,
+                    "assertion.multipleHardBindings" => Self::AssertionMultipleHardBindings,
+                    "assertion.notRedacted" => Self::AssertionNotRedacted,
+                    "assertion.outsideManifest" => Self::AssertionOutsideManifest,
+                    "assertion.selfRedacted" => Self::AssertionSelfRedacted,
+                    "assertion.timestamp.malformed" => Self::AssertionTimestampMalformed,
+                    "assertion.undeclared" => Self::AssertionUndeclared,
+                    "claim.cbor.invalid" => Self::ClaimCborInvalid,
+                    "claim.hardBindings.missing" => Self::ClaimHardBindingsMissing,
+                    "claim.malformed" => Self::ClaimMalformed,
+                    "claim.missing" => Self::ClaimMissing,
+                    "claim.multiple" => Self::ClaimMultiple,
+                    "claimSignature.missing" => Self::ClaimSignatureMissing,
+                    "claimSignature.mismatch" => Self::ClaimSignatureMismatch,
+                    "claimSignature.outsideValidity" => Self::ClaimSignatureOutsideValidity,
+                    "general.error" => Self::GeneralError,
+                    "hashedURI.missing" => Self::HashedUriMissing,
+                    "hashedURI.mismatch" => Self::HashedUriMismatch,
+                    "ingredient.claimSignature.missing" => Self::IngredientClaimSignatureMissing,
+                    "ingredient.claimSignature.mismatch" => Self::IngredientClaimSignatureMismatch,
+                    "ingredient.manifest.missing" => Self::IngredientManifestMissing,
+                    "ingredient.manifest.mismatch" => Self::IngredientManifestMismatch,
+                    "livevideo.assertion.invalid" => Self::LivevideoAssertionInvalid,
+                    "livevideo.continuityMethod.invalid" => Self::LivevideoContinuityMethodInvalid,
+                    "livevideo.init.invalid" => Self::LivevideoInitInvalid,
+                    "livevideo.manifest.invalid" => Self::LivevideoManifestInvalid,
+                    "livevideo.segment.invalid" => Self::LivevideoSegmentInvalid,
+                    "livevideo.sessionkey.invalid" => Self::LivevideoSessionkeyInvalid,
+                    "manifest.compressed.invalid" => Self::ManifestCompressedInvalid,
+                    "manifest.html.multipleManifests" => Self::ManifestHtmlMultipleManifests,
+                    "manifest.inaccessible" => Self::ManifestInaccessible,
+                    "manifest.multipleParents" => Self::ManifestMultipleParents,
+                    "manifest.structuredText.emptyReference" => Self::ManifestStructuredTextEmptyReference,
+                    "manifest.structuredText.malformedReference" => Self::ManifestStructuredTextMalformedReference,
+                    "manifest.structuredText.multipleReferences" => Self::ManifestStructuredTextMultipleReferences,
+                    "manifest.structuredText.noManifest" => Self::ManifestStructuredTextNoManifest,
+                    "manifest.structuredText.noResolutionPath" => Self::ManifestStructuredTextNoResolutionPath,
+                    "manifest.timestamp.invalid" => Self::ManifestTimestampInvalid,
+                    "manifest.timestamp.wrongParents" => Self::ManifestTimestampWrongParents,
+                    "manifest.update.invalid" => Self::ManifestUpdateInvalid,
+                    "manifest.update.wrongParents" => Self::ManifestUpdateWrongParents,
+                    "signingCredential.invalid" => Self::SigningCredentialInvalid,
+                    "signingCredential.ocsp.revoked" => Self::SigningCredentialOcspRevoked,
+                    "signingCredential.untrusted" => Self::SigningCredentialUntrusted,
+                    other => return Err(serde::de::Error::unknown_variant(other, &["assertion.accessible", "assertion.bmffHash.match", "assertion.boxesHash.match", "assertion.collectionHash.match", "assertion.dataHash.match", "assertion.hashedURI.match", "assertion.alternativeContentRepresentation.match", "assertion.multiAssetHash.match", "claimSignature.insideValidity", "claimSignature.validated", "ingredient.claimSignature.validated", "ingredient.manifest.validated", "signingCredential.ocsp.notRevoked", "signingCredential.trusted", "timeStamp.trusted", "timeStamp.validated", "algorithm.deprecated", "assertion.bmffHash.additionalExclusionsPresent", "assertion.boxesHash.additionalExclusionsPresent", "assertion.dataHash.additionalExclusionsPresent", "ingredient.unknownProvenance", "signingCredential.ocsp.inaccessible", "signingCredential.ocsp.skipped", "signingCredential.ocsp.unknown", "timeOfSigning.insideValidity", "timeOfSigning.outsideValidity", "timeStamp.credentialInvalid", "timeStamp.malformed", "timeStamp.mismatch", "timeStamp.outsideValidity", "timeStamp.untrusted", "algorithm.unsupported", "assertion.action.ingredientMismatch", "assertion.action.malformed", "assertion.action.redacted", "assertion.action.redactionMismatch", "assertion.action.softBindingMissing", "assertion.bmffHash.malformed", "assertion.bmffHash.mismatch", "assertion.boxesHash.malformed", "assertion.boxesHash.mismatch", "assertion.boxesHash.unknownBox", "assertion.cbor.invalid", "assertion.cloud-data.actions", "assertion.cloud-data.hardBinding", "assertion.cloud-data.malformed", "assertion.cloud-data.labelMismatch", "assertion.collectionHash.incorrectFileCount", "assertion.collectionHash.invalidURI", "assertion.collectionHash.malformed", "assertion.collectionHash.mismatch", "assertion.dataHash.malformed", "assertion.dataHash.mismatch", "assertion.dataHash.redacted", "assertion.external-reference.created", "assertion.external-reference.hashMismatch", "assertion.external-reference.labelMismatch", "assertion.external-reference.malformed", "assertion.hardBinding.redacted", "assertion.hashedURI.mismatch", "assertion.inaccessible", "assertion.ingredient.malformed", "assertion.json.invalid", "assertion.missing", "assertion.alternativeContentRepresentation.malformed", "assertion.alternativeContentRepresentation.hashMismatch", "assertion.alternativeContentRepresentation.missing", "assertion.multiAssetHash.malformed", "assertion.multiAssetHash.missingPart", "assertion.multiAssetHash.mismatch", "assertion.multipleHardBindings", "assertion.notRedacted", "assertion.outsideManifest", "assertion.selfRedacted", "assertion.timestamp.malformed", "assertion.undeclared", "claim.cbor.invalid", "claim.hardBindings.missing", "claim.malformed", "claim.missing", "claim.multiple", "claimSignature.missing", "claimSignature.mismatch", "claimSignature.outsideValidity", "general.error", "hashedURI.missing", "hashedURI.mismatch", "ingredient.claimSignature.missing", "ingredient.claimSignature.mismatch", "ingredient.manifest.missing", "ingredient.manifest.mismatch", "livevideo.assertion.invalid", "livevideo.continuityMethod.invalid", "livevideo.init.invalid", "livevideo.manifest.invalid", "livevideo.segment.invalid", "livevideo.sessionkey.invalid", "manifest.compressed.invalid", "manifest.html.multipleManifests", "manifest.inaccessible", "manifest.multipleParents", "manifest.structuredText.emptyReference", "manifest.structuredText.malformedReference", "manifest.structuredText.multipleReferences", "manifest.structuredText.noManifest", "manifest.structuredText.noResolutionPath", "manifest.timestamp.invalid", "manifest.timestamp.wrongParents", "manifest.update.invalid", "manifest.update.wrongParents", "signingCredential.invalid", "signingCredential.ocsp.revoked", "signingCredential.untrusted"])),
+                })
+            }
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum __CddlChoice {
+            Literals(__CddlLiterals),
+            V113(String),
+        }
+        Ok(match <__CddlChoice as serde::Deserialize>::deserialize(d)? {
+            __CddlChoice::Literals(__CddlLiterals::AssertionAccessible) => Self::AssertionAccessible,
+            __CddlChoice::Literals(__CddlLiterals::AssertionBmffHashMatch) => Self::AssertionBmffHashMatch,
+            __CddlChoice::Literals(__CddlLiterals::AssertionBoxesHashMatch) => Self::AssertionBoxesHashMatch,
+            __CddlChoice::Literals(__CddlLiterals::AssertionCollectionHashMatch) => Self::AssertionCollectionHashMatch,
+            __CddlChoice::Literals(__CddlLiterals::AssertionDataHashMatch) => Self::AssertionDataHashMatch,
+            __CddlChoice::Literals(__CddlLiterals::AssertionHashedUriMatch) => Self::AssertionHashedUriMatch,
+            __CddlChoice::Literals(__CddlLiterals::AssertionAlternativeContentRepresentationMatch) => Self::AssertionAlternativeContentRepresentationMatch,
+            __CddlChoice::Literals(__CddlLiterals::AssertionMultiAssetHashMatch) => Self::AssertionMultiAssetHashMatch,
+            __CddlChoice::Literals(__CddlLiterals::ClaimSignatureInsideValidity) => Self::ClaimSignatureInsideValidity,
+            __CddlChoice::Literals(__CddlLiterals::ClaimSignatureValidated) => Self::ClaimSignatureValidated,
+            __CddlChoice::Literals(__CddlLiterals::IngredientClaimSignatureValidated) => Self::IngredientClaimSignatureValidated,
+            __CddlChoice::Literals(__CddlLiterals::IngredientManifestValidated) => Self::IngredientManifestValidated,
+            __CddlChoice::Literals(__CddlLiterals::SigningCredentialOcspNotRevoked) => Self::SigningCredentialOcspNotRevoked,
+            __CddlChoice::Literals(__CddlLiterals::SigningCredentialTrusted) => Self::SigningCredentialTrusted,
+            __CddlChoice::Literals(__CddlLiterals::TimeStampTrusted) => Self::TimeStampTrusted,
+            __CddlChoice::Literals(__CddlLiterals::TimeStampValidated) => Self::TimeStampValidated,
+            __CddlChoice::Literals(__CddlLiterals::AlgorithmDeprecated) => Self::AlgorithmDeprecated,
+            __CddlChoice::Literals(__CddlLiterals::AssertionBmffHashAdditionalExclusionsPresent) => Self::AssertionBmffHashAdditionalExclusionsPresent,
+            __CddlChoice::Literals(__CddlLiterals::AssertionBoxesHashAdditionalExclusionsPresent) => Self::AssertionBoxesHashAdditionalExclusionsPresent,
+            __CddlChoice::Literals(__CddlLiterals::AssertionDataHashAdditionalExclusionsPresent) => Self::AssertionDataHashAdditionalExclusionsPresent,
+            __CddlChoice::Literals(__CddlLiterals::IngredientUnknownProvenance) => Self::IngredientUnknownProvenance,
+            __CddlChoice::Literals(__CddlLiterals::SigningCredentialOcspInaccessible) => Self::SigningCredentialOcspInaccessible,
+            __CddlChoice::Literals(__CddlLiterals::SigningCredentialOcspSkipped) => Self::SigningCredentialOcspSkipped,
+            __CddlChoice::Literals(__CddlLiterals::SigningCredentialOcspUnknown) => Self::SigningCredentialOcspUnknown,
+            __CddlChoice::Literals(__CddlLiterals::TimeOfSigningInsideValidity) => Self::TimeOfSigningInsideValidity,
+            __CddlChoice::Literals(__CddlLiterals::TimeOfSigningOutsideValidity) => Self::TimeOfSigningOutsideValidity,
+            __CddlChoice::Literals(__CddlLiterals::TimeStampCredentialInvalid) => Self::TimeStampCredentialInvalid,
+            __CddlChoice::Literals(__CddlLiterals::TimeStampMalformed) => Self::TimeStampMalformed,
+            __CddlChoice::Literals(__CddlLiterals::TimeStampMismatch) => Self::TimeStampMismatch,
+            __CddlChoice::Literals(__CddlLiterals::TimeStampOutsideValidity) => Self::TimeStampOutsideValidity,
+            __CddlChoice::Literals(__CddlLiterals::TimeStampUntrusted) => Self::TimeStampUntrusted,
+            __CddlChoice::Literals(__CddlLiterals::AlgorithmUnsupported) => Self::AlgorithmUnsupported,
+            __CddlChoice::Literals(__CddlLiterals::AssertionActionIngredientMismatch) => Self::AssertionActionIngredientMismatch,
+            __CddlChoice::Literals(__CddlLiterals::AssertionActionMalformed) => Self::AssertionActionMalformed,
+            __CddlChoice::Literals(__CddlLiterals::AssertionActionRedacted) => Self::AssertionActionRedacted,
+            __CddlChoice::Literals(__CddlLiterals::AssertionActionRedactionMismatch) => Self::AssertionActionRedactionMismatch,
+            __CddlChoice::Literals(__CddlLiterals::AssertionActionSoftBindingMissing) => Self::AssertionActionSoftBindingMissing,
+            __CddlChoice::Literals(__CddlLiterals::AssertionBmffHashMalformed) => Self::AssertionBmffHashMalformed,
+            __CddlChoice::Literals(__CddlLiterals::AssertionBmffHashMismatch) => Self::AssertionBmffHashMismatch,
+            __CddlChoice::Literals(__CddlLiterals::AssertionBoxesHashMalformed) => Self::AssertionBoxesHashMalformed,
+            __CddlChoice::Literals(__CddlLiterals::AssertionBoxesHashMismatch) => Self::AssertionBoxesHashMismatch,
+            __CddlChoice::Literals(__CddlLiterals::AssertionBoxesHashUnknownBox) => Self::AssertionBoxesHashUnknownBox,
+            __CddlChoice::Literals(__CddlLiterals::AssertionCborInvalid) => Self::AssertionCborInvalid,
+            __CddlChoice::Literals(__CddlLiterals::AssertionCloudDataActions) => Self::AssertionCloudDataActions,
+            __CddlChoice::Literals(__CddlLiterals::AssertionCloudDataHardBinding) => Self::AssertionCloudDataHardBinding,
+            __CddlChoice::Literals(__CddlLiterals::AssertionCloudDataMalformed) => Self::AssertionCloudDataMalformed,
+            __CddlChoice::Literals(__CddlLiterals::AssertionCloudDataLabelMismatch) => Self::AssertionCloudDataLabelMismatch,
+            __CddlChoice::Literals(__CddlLiterals::AssertionCollectionHashIncorrectFileCount) => Self::AssertionCollectionHashIncorrectFileCount,
+            __CddlChoice::Literals(__CddlLiterals::AssertionCollectionHashInvalidUri) => Self::AssertionCollectionHashInvalidUri,
+            __CddlChoice::Literals(__CddlLiterals::AssertionCollectionHashMalformed) => Self::AssertionCollectionHashMalformed,
+            __CddlChoice::Literals(__CddlLiterals::AssertionCollectionHashMismatch) => Self::AssertionCollectionHashMismatch,
+            __CddlChoice::Literals(__CddlLiterals::AssertionDataHashMalformed) => Self::AssertionDataHashMalformed,
+            __CddlChoice::Literals(__CddlLiterals::AssertionDataHashMismatch) => Self::AssertionDataHashMismatch,
+            __CddlChoice::Literals(__CddlLiterals::AssertionDataHashRedacted) => Self::AssertionDataHashRedacted,
+            __CddlChoice::Literals(__CddlLiterals::AssertionExternalReferenceCreated) => Self::AssertionExternalReferenceCreated,
+            __CddlChoice::Literals(__CddlLiterals::AssertionExternalReferenceHashMismatch) => Self::AssertionExternalReferenceHashMismatch,
+            __CddlChoice::Literals(__CddlLiterals::AssertionExternalReferenceLabelMismatch) => Self::AssertionExternalReferenceLabelMismatch,
+            __CddlChoice::Literals(__CddlLiterals::AssertionExternalReferenceMalformed) => Self::AssertionExternalReferenceMalformed,
+            __CddlChoice::Literals(__CddlLiterals::AssertionHardBindingRedacted) => Self::AssertionHardBindingRedacted,
+            __CddlChoice::Literals(__CddlLiterals::AssertionHashedUriMismatch) => Self::AssertionHashedUriMismatch,
+            __CddlChoice::Literals(__CddlLiterals::AssertionInaccessible) => Self::AssertionInaccessible,
+            __CddlChoice::Literals(__CddlLiterals::AssertionIngredientMalformed) => Self::AssertionIngredientMalformed,
+            __CddlChoice::Literals(__CddlLiterals::AssertionJsonInvalid) => Self::AssertionJsonInvalid,
+            __CddlChoice::Literals(__CddlLiterals::AssertionMissing) => Self::AssertionMissing,
+            __CddlChoice::Literals(__CddlLiterals::AssertionAlternativeContentRepresentationMalformed) => Self::AssertionAlternativeContentRepresentationMalformed,
+            __CddlChoice::Literals(__CddlLiterals::AssertionAlternativeContentRepresentationHashMismatch) => Self::AssertionAlternativeContentRepresentationHashMismatch,
+            __CddlChoice::Literals(__CddlLiterals::AssertionAlternativeContentRepresentationMissing) => Self::AssertionAlternativeContentRepresentationMissing,
+            __CddlChoice::Literals(__CddlLiterals::AssertionMultiAssetHashMalformed) => Self::AssertionMultiAssetHashMalformed,
+            __CddlChoice::Literals(__CddlLiterals::AssertionMultiAssetHashMissingPart) => Self::AssertionMultiAssetHashMissingPart,
+            __CddlChoice::Literals(__CddlLiterals::AssertionMultiAssetHashMismatch) => Self::AssertionMultiAssetHashMismatch,
+            __CddlChoice::Literals(__CddlLiterals::AssertionMultipleHardBindings) => Self::AssertionMultipleHardBindings,
+            __CddlChoice::Literals(__CddlLiterals::AssertionNotRedacted) => Self::AssertionNotRedacted,
+            __CddlChoice::Literals(__CddlLiterals::AssertionOutsideManifest) => Self::AssertionOutsideManifest,
+            __CddlChoice::Literals(__CddlLiterals::AssertionSelfRedacted) => Self::AssertionSelfRedacted,
+            __CddlChoice::Literals(__CddlLiterals::AssertionTimestampMalformed) => Self::AssertionTimestampMalformed,
+            __CddlChoice::Literals(__CddlLiterals::AssertionUndeclared) => Self::AssertionUndeclared,
+            __CddlChoice::Literals(__CddlLiterals::ClaimCborInvalid) => Self::ClaimCborInvalid,
+            __CddlChoice::Literals(__CddlLiterals::ClaimHardBindingsMissing) => Self::ClaimHardBindingsMissing,
+            __CddlChoice::Literals(__CddlLiterals::ClaimMalformed) => Self::ClaimMalformed,
+            __CddlChoice::Literals(__CddlLiterals::ClaimMissing) => Self::ClaimMissing,
+            __CddlChoice::Literals(__CddlLiterals::ClaimMultiple) => Self::ClaimMultiple,
+            __CddlChoice::Literals(__CddlLiterals::ClaimSignatureMissing) => Self::ClaimSignatureMissing,
+            __CddlChoice::Literals(__CddlLiterals::ClaimSignatureMismatch) => Self::ClaimSignatureMismatch,
+            __CddlChoice::Literals(__CddlLiterals::ClaimSignatureOutsideValidity) => Self::ClaimSignatureOutsideValidity,
+            __CddlChoice::Literals(__CddlLiterals::GeneralError) => Self::GeneralError,
+            __CddlChoice::Literals(__CddlLiterals::HashedUriMissing) => Self::HashedUriMissing,
+            __CddlChoice::Literals(__CddlLiterals::HashedUriMismatch) => Self::HashedUriMismatch,
+            __CddlChoice::Literals(__CddlLiterals::IngredientClaimSignatureMissing) => Self::IngredientClaimSignatureMissing,
+            __CddlChoice::Literals(__CddlLiterals::IngredientClaimSignatureMismatch) => Self::IngredientClaimSignatureMismatch,
+            __CddlChoice::Literals(__CddlLiterals::IngredientManifestMissing) => Self::IngredientManifestMissing,
+            __CddlChoice::Literals(__CddlLiterals::IngredientManifestMismatch) => Self::IngredientManifestMismatch,
+            __CddlChoice::Literals(__CddlLiterals::LivevideoAssertionInvalid) => Self::LivevideoAssertionInvalid,
+            __CddlChoice::Literals(__CddlLiterals::LivevideoContinuityMethodInvalid) => Self::LivevideoContinuityMethodInvalid,
+            __CddlChoice::Literals(__CddlLiterals::LivevideoInitInvalid) => Self::LivevideoInitInvalid,
+            __CddlChoice::Literals(__CddlLiterals::LivevideoManifestInvalid) => Self::LivevideoManifestInvalid,
+            __CddlChoice::Literals(__CddlLiterals::LivevideoSegmentInvalid) => Self::LivevideoSegmentInvalid,
+            __CddlChoice::Literals(__CddlLiterals::LivevideoSessionkeyInvalid) => Self::LivevideoSessionkeyInvalid,
+            __CddlChoice::Literals(__CddlLiterals::ManifestCompressedInvalid) => Self::ManifestCompressedInvalid,
+            __CddlChoice::Literals(__CddlLiterals::ManifestHtmlMultipleManifests) => Self::ManifestHtmlMultipleManifests,
+            __CddlChoice::Literals(__CddlLiterals::ManifestInaccessible) => Self::ManifestInaccessible,
+            __CddlChoice::Literals(__CddlLiterals::ManifestMultipleParents) => Self::ManifestMultipleParents,
+            __CddlChoice::Literals(__CddlLiterals::ManifestStructuredTextEmptyReference) => Self::ManifestStructuredTextEmptyReference,
+            __CddlChoice::Literals(__CddlLiterals::ManifestStructuredTextMalformedReference) => Self::ManifestStructuredTextMalformedReference,
+            __CddlChoice::Literals(__CddlLiterals::ManifestStructuredTextMultipleReferences) => Self::ManifestStructuredTextMultipleReferences,
+            __CddlChoice::Literals(__CddlLiterals::ManifestStructuredTextNoManifest) => Self::ManifestStructuredTextNoManifest,
+            __CddlChoice::Literals(__CddlLiterals::ManifestStructuredTextNoResolutionPath) => Self::ManifestStructuredTextNoResolutionPath,
+            __CddlChoice::Literals(__CddlLiterals::ManifestTimestampInvalid) => Self::ManifestTimestampInvalid,
+            __CddlChoice::Literals(__CddlLiterals::ManifestTimestampWrongParents) => Self::ManifestTimestampWrongParents,
+            __CddlChoice::Literals(__CddlLiterals::ManifestUpdateInvalid) => Self::ManifestUpdateInvalid,
+            __CddlChoice::Literals(__CddlLiterals::ManifestUpdateWrongParents) => Self::ManifestUpdateWrongParents,
+            __CddlChoice::Literals(__CddlLiterals::SigningCredentialInvalid) => Self::SigningCredentialInvalid,
+            __CddlChoice::Literals(__CddlLiterals::SigningCredentialOcspRevoked) => Self::SigningCredentialOcspRevoked,
+            __CddlChoice::Literals(__CddlLiterals::SigningCredentialUntrusted) => Self::SigningCredentialUntrusted,
+            __CddlChoice::V113(v) => Self::Tstr(v),
+        })
+    }
 }
 
 #[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
@@ -2968,11 +4433,40 @@ pub type VerifiableSegmentInfo = CoseSign1Tagged;
 #[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
 pub struct SegmentInfoMap {
     /// monotonically increasing sequence number for each segment
-    pub entries: std::collections::HashMap<String, u64>,
+    #[serde(rename = "sequenceNumber")]
+    pub sequence_number: u64,
     /// C2PA c2pa.hash.bmff.v3
-    pub entries_1: std::collections::HashMap<String, BmffHashMap>,
+    #[serde(rename = "bmffHash")]
+    pub bmff_hash: BmffHashMap,
     /// shall be as described in <<manifest-identifier>>
-    pub entries_2: std::collections::HashMap<String, String>,
+    #[serde(rename = "manifestId")]
+    pub manifest_id: String,
     /// optional hashed-ext-uri-map to where manifest can be retrieved
-    pub entries_3: std::collections::HashMap<String, HashedExtUriMap>,
+    #[serde(rename = "manifestUri")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub manifest_uri: Option<HashedExtUriMap>,
+}
+
+#[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LocatorMapGroup1Group1 {
+    /// The byte offset of the part within the file
+    #[serde(rename = "byteOffset")]
+    pub byte_offset: u64,
+    /// The length of the part
+    pub length: u64,
+}
+
+#[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LocatorMapGroup1Group2 {
+    #[serde(rename = "bmffBox")]
+    pub bmff_box: String,
+}
+
+#[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
+#[serde(untagged)]
+pub enum LocatorMapGroup1 {
+    ByteRangeLocator(LocatorMapGroup1Group1),
+    Choice2(LocatorMapGroup1Group2),
 }
